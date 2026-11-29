@@ -730,6 +730,23 @@ plugins:
 
 
   - namespace: marmotdata
+    name: github
+    display_name: GitHub
+    description: Discover repositories, branches, pull requests and issues from a GitHub organisation or user
+    icon: github
+    category: source-control
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/github
+    versions:
+      - version: 0.1.1
+        digest: sha256:6627b0454b23378fac79c00b2241b7dde7fae52e7b0717219c668b3b8e2812ab
+        marmot_version: ">=0.13.0"
+        released: 2026-11-29T13:08:44Z
+
+
+  - namespace: marmotdata
     name: gke
     display_name: Google GKE
     description: Discover namespaces, services, workloads, and cron jobs from Google GKE clusters
