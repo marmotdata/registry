@@ -36,8 +36,27 @@ function escapeHtml(s) {
 		.replace(/'/g, '&#39;');
 }
 
+function slugifyHeading(text, seen) {
+	const base = text
+		.toLowerCase()
+		.replace(/<[^>]+>/g, '')
+		.replace(/[^\p{L}\p{N}\s-]/gu, '')
+		.trim()
+		.replace(/\s+/g, '-');
+	const count = seen.get(base) ?? 0;
+	seen.set(base, count + 1);
+	return count === 0 ? base : `${base}-${count}`;
+}
+
+let headingSlugs = new Map();
+
 marked.use({
 	renderer: {
+		heading({ tokens, depth, text }) {
+			const body = this.parser.parseInline(tokens);
+			const id = slugifyHeading(text, headingSlugs);
+			return id ? `<h${depth} id="${id}">${body}</h${depth}>\n` : `<h${depth}>${body}</h${depth}>\n`;
+		},
 		code({ text, lang }) {
 			const canonical = LANG_ALIASES[lang] ?? lang ?? '';
 			const grammar = Prism.languages[canonical];
@@ -125,6 +144,7 @@ for (const namespace of readdirSync(docsIn, { withFileTypes: true })) {
 	mkdirSync(nsOut, { recursive: true });
 	for (const file of readdirSync(nsIn)) {
 		if (!file.endsWith('.md')) continue;
+		headingSlugs = new Map();
 		const md = sanitizeMdx(readFileSync(join(nsIn, file), 'utf8'));
 		const html = marked.parse(md);
 		writeFileSync(join(nsOut, file.replace(/\.md$/, '.html')), html);

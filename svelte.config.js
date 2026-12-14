@@ -36,6 +36,10 @@ const config = {
 					return;
 				}
 				throw new Error(message);
+			},
+			handleMissingId: ({ path, id, referrers }) => {
+				// Same for intra-page fragment links from upstream plugin READMEs.
+				console.warn(`Skipping missing anchor: ${path}#${id} (from ${referrers.join(', ')})`);
 			}
 		}
 	}
