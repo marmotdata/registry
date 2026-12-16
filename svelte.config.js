@@ -36,6 +36,11 @@ const config = {
 					return;
 				}
 				throw new Error(message);
+			},
+			// The same upstream docs link to headings their later versions renamed. A stale anchor
+			// must not fail the build, because this job also re-signs the plugin index before it expires.
+			handleMissingId: ({ path, id, referrers }) => {
+				console.warn(`Skipping missing anchor: ${path}#${id} (from ${referrers.join(', ')})`);
 			}
 		}
 	}
