@@ -160,6 +160,27 @@ plugins:
         released: 2026-12-06T19:20:04Z
 
   - namespace: marmotdata
+    name: atlassian
+    display_name: Atlassian
+    description: Discover Jira projects and issues, and Confluence spaces and pages, from an Atlassian Cloud site
+    icon: atlassian
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/atlassian
+    versions:
+      - version: 0.1.0
+        digest: sha256:328d6d7c34f2ed570e19f74934156527640a498e9dc91382567695733b51af08
+        marmot_version: ">=0.13.0"
+        released: 2026-12-06T19:38:30Z
+      - version: 0.1.1
+        digest: sha256:248b85e747ce5979e655b40c558cf6393d86d1fca8bca66dedfba36642b5dbff
+        marmot_version: ">=0.13.0"
+        released: 2026-12-16T23:53:38Z
+
+
+  - namespace: marmotdata
     name: azureblob
     display_name: Azure Blob Storage
     description: Discover containers from Azure Blob Storage accounts
@@ -560,6 +581,27 @@ plugins:
 
 
   - namespace: marmotdata
+    name: discord
+    display_name: Discord
+    description: 'Discover a Discord server''s channels, and let tasks post messages and reports to them'
+    icon: discord
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/discord
+    versions:
+      - version: 0.1.0
+        digest: sha256:7393846ff59c81e342c0d68b99220c2d36574443fc6a7ea253afff7d4ef8d90d
+        marmot_version: ">=0.13.0"
+        released: 2026-12-06T19:39:13Z
+      - version: 0.1.1
+        digest: sha256:760445f86ff3e9660cb27801206059641ea086b1f675f34cfa7b41f54d3b2447
+        marmot_version: ">=0.13.0"
+        released: 2026-12-16T23:29:28Z
+
+
+  - namespace: marmotdata
     name: doris
     display_name: Apache Doris
     description: Discover databases, tables, views and materialized views from Apache Doris clusters
@@ -896,6 +938,27 @@ plugins:
         digest: sha256:30f95654ee3bbafb4b2aca658fef70f4f448e2c2a2e062bef49f82d98ca369ed
         marmot_version: ">=0.13.0"
         released: 2026-12-06T19:21:13Z
+
+
+  - namespace: marmotdata
+    name: gitlab
+    display_name: GitLab
+    description: Discover groups, projects, branches, merge requests and issues from GitLab.com or a self-managed GitLab
+    icon: gitlab
+    category: source-control
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/gitlab
+    versions:
+      - version: 0.1.0
+        digest: sha256:df9d19be412b0d12d1ceb35ffa6631988530de1ee0c6e0a4a728826a1c978507
+        marmot_version: ">=0.13.0"
+        released: 2026-12-06T19:38:51Z
+      - version: 0.1.1
+        digest: sha256:fbdbb92b4b9be7deca5925d043e844314bca9ffb80a0b248555af021794de21c
+        marmot_version: ">=0.13.0"
+        released: 2026-12-16T23:15:40Z
 
 
   - namespace: marmotdata
@@ -1306,6 +1369,27 @@ plugins:
 
 
   - namespace: marmotdata
+    name: linear
+    display_name: Linear
+    description: Discover teams, projects, issues and cycles from a Linear workspace
+    icon: linear
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/linear
+    versions:
+      - version: 0.1.0
+        digest: sha256:a024b275c7b2d0bfe85e10b863f09da1c7444db06ee78e0c63b70f02f08961f5
+        marmot_version: ">=0.13.0"
+        released: 2026-12-06T19:39:06Z
+      - version: 0.1.1
+        digest: sha256:343d48fdacecd1ce11a40fcecdd10fff0dae560d8faf99120b1fdebb3bd47450
+        marmot_version: ">=0.13.0"
+        released: 2026-12-16T23:04:10Z
+
+
+  - namespace: marmotdata
     name: mariadb
     display_name: MariaDB
     description: Discover databases, tables, views and sequences from MariaDB servers
@@ -1338,6 +1422,27 @@ plugins:
         digest: sha256:fe817085a5b972fd5298c7c321d7c40137613b409a6ec381244c02d3d4baee2c
         marmot_version: ">=0.13.0"
         released: 2026-12-06T19:22:18Z
+
+  - namespace: marmotdata
+    name: markdown
+    display_name: Markdown
+    description: Catalog Markdown files from a folder, a Git repository or S3 as knowledge entries
+    icon: markdown
+    category: catalog
+    status: experimental
+    features: [Assets, Knowledge, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/markdown
+    versions:
+      - version: 0.1.0
+        digest: sha256:b539b678519fdfee3f78a7de68a89c08c30c9a6e56ebd14ce8994c6328e229ba
+        marmot_version: ">=0.15.0"
+        released: 2026-12-06T19:39:44Z
+      - version: 0.1.1
+        digest: sha256:488f962a8f7dd1b5ef3a97772d4aa71109e08af52d03ca4d97491e53c66762a5
+        marmot_version: ">=0.15.0"
+        released: 2026-12-16T22:55:00Z
+
 
   - namespace: marmotdata
     name: metabase
@@ -1535,6 +1640,27 @@ plugins:
         digest: sha256:17c208d510df6bc027b3348324ffd4e118131d6b16f334d343c6ac0c7a1b565f
         marmot_version: ">=0.13.0"
         released: 2026-11-09T18:35:31Z
+
+  - namespace: marmotdata
+    name: notion
+    display_name: Notion
+    description: Discover pages and databases from a Notion workspace, with page content as documentation
+    icon: notion
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/notion
+    versions:
+      - version: 0.1.0
+        digest: sha256:fd9958b19fcead29dbf5d31a5f1bcf99d494f37402dd989befb1f4949e49fb4c
+        marmot_version: ">=0.13.0"
+        released: 2026-12-06T19:39:46Z
+      - version: 0.1.1
+        digest: sha256:250cf5b03188e4b1e13c88f738440e9bfbca8d62a7666d5ea844bf3d36bb393b
+        marmot_version: ">=0.13.0"
+        released: 2026-12-16T22:40:27Z
+
 
   - namespace: marmotdata
     name: openapi
@@ -2036,6 +2162,27 @@ plugins:
         digest: sha256:2209543b62cd68afcb545a0c3683c8bef7468942a45eb139c6e70c0f57e6c667
         marmot_version: ">=0.13.0"
         released: 2026-12-06T19:23:37Z
+
+  - namespace: marmotdata
+    name: slack
+    display_name: Slack
+    description: 'Discover a Slack workspace''s channels, and let tasks post messages and reports to them'
+    icon: slack
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/slack
+    versions:
+      - version: 0.1.0
+        digest: sha256:535cd59152905a89721d3a5abff44355d29b3f074c43bdd1f0fdebefeb1f0a39
+        marmot_version: ">=0.13.0"
+        released: 2026-12-06T19:39:35Z
+      - version: 0.1.1
+        digest: sha256:2debc12c3b93172d41ce2986ed35c8ebeec7bcb59f1c3e01b3fa74c2515bfa08
+        marmot_version: ">=0.13.0"
+        released: 2026-12-16T21:23:00Z
+
 
   - namespace: marmotdata
     name: sns
