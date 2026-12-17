@@ -1,10 +1,11 @@
 name: Deploy to GitHub Pages
 
 # Besides the site, this publishes the signed plugin index running Marmots read to offer plugin
-# updates: to plugins.marmotdata.io/index.json and, beside the plugins, to
-# ghcr.io/marmotdata/plugins/index. A plugin release in marmotdata/marmot triggers it through
+# updates: to ghcr.io/marmotdata/plugins/index, where Marmot reads it by default, and to
+# plugins.marmotdata.io/index.json. A plugin release in marmotdata/marmot triggers it through
 # repository_dispatch so new versions and their advisories reach Marmots promptly, and the daily
-# run republishes the index well before its 14-day expiry.
+# run republishes the index well before its 14-day expiry. The index is built, signed and pushed
+# in its own job, so a site build failure never stops it; index-freshness.yaml checks it daily.
 on:
   push:
     branches: [main]
@@ -29,7 +30,7 @@ env:
   PLUGIN_INDEX_KEY_ID: marmot-plugins-2026
 
 jobs:
-  build:
+  index:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,19 +57,18 @@ jobs:
             git push
           fi
 
-      - name: Build data
-        run: pnpm prebuild:data
+      # Only plugins.yaml goes into the index, so nothing the site needs (docs, artifacts,
+      # prerendering) can stop it being signed and published.
+      - name: Build plugin index
+        run: node scripts/build-index.mjs
 
       - name: Sign plugin index
         env:
           PLUGIN_INDEX_SIGNING_KEY: ${{ secrets.PLUGIN_INDEX_SIGNING_KEY }}
         run: node scripts/sign-index.mjs
 
-      - name: Build site
-        run: pnpm exec vite build
-
-      - name: Check the signed index is in the site
-        run: test -s build/index.json && test -s build/index.json.sig
+      - name: Check the signed index exists
+        run: test -s static/index.json && test -s static/index.json.sig
 
       - uses: oras-project/setup-oras@v2
 
@@ -80,7 +80,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push plugin index
-        working-directory: build
+        working-directory: static
         run: |
           set -euo pipefail
           version=$(jq -r .version index.json)
@@ -91,8 +91,58 @@ jobs:
             "index.json.sig:application/vnd.marmot.plugin.index.signature.v1+json"
           {
             echo "### Plugin index ${version}"
+            echo "Expires: $(jq -r .expires index.json)"
             echo "Plugins: $(jq '.plugins | length' index.json), advisories: $(jq '[.plugins[].advisories // [] | length] | add' index.json)"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The site carries the same signed files and the synced plugins.yaml, so it never signs
+      # an index of its own.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-index
+          path: |
+            plugins.yaml
+            static/index.json
+            static/index.json.sig
+          if-no-files-found: error
+
+  build:
+    needs: index
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-index
+          path: ${{ runner.temp }}/plugin-index
+
+      - name: Use the synced plugins.yaml
+        run: cp "${RUNNER_TEMP}/plugin-index/plugins.yaml" plugins.yaml
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build data
+        run: pnpm prebuild:data
+
+      # prebuild:data writes an unsigned index; put back the one the index job signed and pushed.
+      - name: Use the signed plugin index
+        run: cp "${RUNNER_TEMP}/plugin-index/static/index.json" "${RUNNER_TEMP}/plugin-index/static/index.json.sig" static/
+
+      - name: Build site
+        run: pnpm exec vite build
+
+      - name: Check the signed index is in the site
+        run: |
+          test -s build/index.json && test -s build/index.json.sig
+          cmp build/index.json "${RUNNER_TEMP}/plugin-index/static/index.json"
 
       - uses: actions/upload-pages-artifact@v3
         with:
