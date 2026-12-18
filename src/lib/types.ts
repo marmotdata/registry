@@ -183,6 +183,34 @@ export interface StatusMessage {
 	check?: string;
 }
 
+/** A listed community plugin as community.json gives it; the plugin's own entry has the rest. */
+export interface CommunitySummary {
+	namespace: string;
+	name: string;
+	display_name: string;
+	description: string;
+	category: string | null;
+	icon: string | null;
+	tier: 'community';
+	repository: {
+		url: string;
+		full_name: string;
+		id: number;
+		owner_id: number;
+		stars: number | null;
+	};
+	oci: string;
+	identity: { issuer: string; signer_workflow: string; source_repository: string };
+	/** Oldest first. */
+	versions: Pick<CommunityVersion, 'version' | 'digest' | 'released' | 'marmot_version'>[];
+	latest_version: string;
+	rank: number;
+	/** A bucket such as "10+" or "1k+"; null until install counts exist. */
+	installs: string | null;
+	first_listed: string | null;
+	status: { state: 'listed'; problems: string[]; new_publisher: boolean };
+}
+
 export interface CommunityPlugin {
 	namespace: string;
 	name: string;

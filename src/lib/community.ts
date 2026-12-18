@@ -1,9 +1,9 @@
 // Helpers shared by the registry listing, the community plugin page and the status page.
 
-import type { CommunityPlugin, Plugin } from '$lib/types';
+import type { CommunitySummary, Plugin } from '$lib/types';
 
 /** A plugin as the listing shows it. Community entries keep their source record. */
-export type ListedPlugin = Plugin & { community?: CommunityPlugin };
+export type ListedPlugin = Plugin & { community?: CommunitySummary };
 
 export const REPORT_REPO = 'https://github.com/marmotdata/registry';
 
@@ -25,13 +25,13 @@ export function activeInstalls(bucket: string | null | undefined): string | null
 export const PLUGIN_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 /** Fits a community plugin into the listing's shape so search, facets and sort treat it like any other. */
-export function toListing(c: CommunityPlugin): ListedPlugin {
+export function toListing(c: CommunitySummary): ListedPlugin {
 	return {
 		namespace: c.namespace,
 		name: c.name,
 		display_name: c.display_name,
 		description: c.description,
-		icon: c.icon,
+		icon: c.icon ?? '',
 		category: c.category,
 		status: null,
 		features: [],

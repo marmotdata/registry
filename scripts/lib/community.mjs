@@ -1,9 +1,10 @@
 // Turns the committed community records, a crawl, its check results, community/moderation.yaml
 // and install counts (community/installs.json) into the next records and what the site and Marmot
-// read: the listing, one entry per plugin and one status per plugin.
+// read: the listing (a summary of each listed plugin), one entry per plugin and one status per plugin.
 
 import { blockedPublisher } from './moderation.mjs';
 import { compareVersions } from './crawl.mjs';
+import { capText, MAX_DESCRIPTION } from './verify.mjs';
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
 const NEW_PUBLISHER_DAYS = 30;
@@ -47,7 +48,7 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 				namespace: repo.owner.toLowerCase(),
 				name: named.name,
 				display_name: named.display_name || named.name,
-				description: named.description || repo.description || '',
+				description: named.description || capText(repo.description, MAX_DESCRIPTION) || '',
 				category: null,
 				icon: null,
 				tier: 'community',
@@ -114,7 +115,7 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 		if (r.status.state !== 'listed' && r.status.state !== 'delisted') continue;
 		const entry = entryOf(r, installs, now);
 		entries.set(id, entry);
-		if (r.status.state === 'listed') listing.push(entry);
+		if (r.status.state === 'listed') listing.push(summaryOf(entry));
 	}
 	listing.sort((a, b) => b.rank - a.rank || `${a.namespace}/${a.name}`.localeCompare(`${b.namespace}/${b.name}`));
 	const readmesByPath = new Map([...readmes].filter(([id]) => outRecords.some((r) => r.repository.id === id)).map(([id, text]) => [recordPath(byRepo.get(id)), text]));
@@ -266,6 +267,31 @@ function entryOf(record, installs, now) {
 		installs: (typeof bucket === 'string' ? bucket : bucket?.bucket) ?? null,
 		first_listed: record.first_listed,
 		status: record.status
+	};
+}
+
+/**
+ * A plugin as static/community.json lists it: what Marmot reads from the listing and what a card
+ * shows. Permissions, checks, warnings and the publisher are only in the plugin's own entry.
+ */
+export function summaryOf(entry) {
+	return {
+		namespace: entry.namespace,
+		name: entry.name,
+		display_name: entry.display_name,
+		description: entry.description,
+		category: entry.category,
+		icon: entry.icon,
+		tier: entry.tier,
+		repository: entry.repository,
+		oci: entry.oci,
+		identity: entry.identity,
+		versions: entry.versions.map(({ version, digest, released, marmot_version }) => ({ version, digest, released, marmot_version })),
+		latest_version: entry.latest_version,
+		rank: entry.rank,
+		installs: entry.installs,
+		first_listed: entry.first_listed,
+		status: { state: entry.status.state, problems: entry.status.problems, new_publisher: entry.status.new_publisher }
 	};
 }
 

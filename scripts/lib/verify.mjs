@@ -16,6 +16,17 @@ const WORKFLOW_RE = /^\.github\/workflows\/[A-Za-z0-9._-]+\.ya?ml$/;
 /** How many runs a release whose image cannot be read stays pending before it is marked failing. */
 export const MAX_ATTEMPTS = 5;
 
+/** The longest display name and description the registry keeps, in characters; longer ones are cut. */
+export const MAX_DISPLAY_NAME = 60;
+export const MAX_DESCRIPTION = 300;
+
+/** value trimmed and cut to at most max characters, ending in an ellipsis when cut; null for anything but text. */
+export function capText(value, max) {
+	if (typeof value !== 'string') return null;
+	const chars = [...value.trim()];
+	return chars.length <= max ? chars.join('') : chars.slice(0, max - 1).join('').trimEnd() + '…';
+}
+
 /** Runs the marmot CLI and returns its JSON report; exit code 6 (a check failed) still has one. */
 export function marmotRunner({ bin = 'marmot', extraArgs = [], timeoutMs = 300_000 } = {}) {
 	return (args) =>
@@ -84,8 +95,8 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 			category: short(manifest.category),
 			icon: short(manifest.icon),
 			name: report.name ?? null,
-			display_name: report.display_name ?? null,
-			description: report.description ?? null,
+			display_name: capText(report.display_name, MAX_DISPLAY_NAME),
+			description: capText(report.description, MAX_DESCRIPTION),
 			marmot_version: report.marmot_version ?? null,
 			manifest: report.manifest ?? release.manifest,
 			permissions: report.permissions ?? null,

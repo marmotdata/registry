@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createClient, RateLimited } from '../lib/http.mjs';
 import { createGitHub } from '../lib/github.mjs';
 import { crawl } from '../lib/crawl.mjs';
-import { verifyRelease } from '../lib/verify.mjs';
-import { buildCommunity } from '../lib/community.mjs';
+import { MAX_DESCRIPTION, MAX_DISPLAY_NAME, verifyRelease } from '../lib/verify.mjs';
+import { buildCommunity, summaryOf } from '../lib/community.mjs';
 import { parseModeration } from '../lib/moderation.mjs';
 import { buildIndex } from '../lib/index.mjs';
 
@@ -255,7 +255,7 @@ test('a lookalike name is listed with its warning, not blocked', async () => {
 	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
 	const out = buildCommunity({ crawl: crawled([release()]), verified: [{ repository_id: REPO.id, result }], moderation: emptyModeration, now });
 	assert.equal(out.listing.length, 1);
-	assert.deepEqual(out.listing[0].status.warnings, [warning]);
+	assert.deepEqual(out.entries.get('kelp-data/warehouse').status.warnings, [warning]);
 });
 
 async function listed() {
@@ -281,7 +281,31 @@ test('a passing release is listed in the shape Marmot reads', async () => {
 	assert.equal(entry.installs, null);
 	assert.ok(entry.rank > 0);
 	assert.equal(out.readmes.get('kelp-data/warehouse'), '# Warehouse');
-	assert.deepEqual(out.entries.get('kelp-data/warehouse'), entry);
+	assert.deepEqual(summaryOf(out.entries.get('kelp-data/warehouse')), entry);
+});
+
+test('the listing is a summary: permissions, checks, warnings and the publisher stay in the entry', async () => {
+	const out = await listed();
+	const summary = out.listing[0];
+	const entry = out.entries.get('kelp-data/warehouse');
+	assert.deepEqual(Object.keys(summary.versions[0]).sort(), ['digest', 'marmot_version', 'released', 'version']);
+	assert.equal(summary.publisher, undefined);
+	assert.equal(summary.status.warnings, undefined);
+	assert.ok(entry.versions[0].permissions && entry.versions[0].checks && entry.publisher);
+});
+
+test('display names and descriptions are cut at verify time, and so is a repository description used instead', async () => {
+	const run = async () => report({ display_name: 'N'.repeat(500), description: 'd'.repeat(10_000) });
+	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+	assert.equal([...result.display_name].length, MAX_DISPLAY_NAME);
+	assert.equal([...result.description].length, MAX_DESCRIPTION);
+	assert.ok(result.description.endsWith('…'));
+	const short = await verifyRelease({ run: async () => report({ display_name: '  Warehouse ' }), repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+	assert.equal(short.display_name, 'Warehouse');
+
+	const noDescription = await verifyRelease({ run: async () => report({ description: '' }), repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+	const out = buildCommunity({ crawl: { repositories: [{ repository: { ...REPO, description: 'r'.repeat(1000) }, oci: OCI, releases: [], readme: null }] }, verified: [{ repository_id: REPO.id, result: noDescription }], moderation: emptyModeration, now });
+	assert.equal([...out.listing[0].description].length, MAX_DESCRIPTION);
 });
 
 test('a moved tag keeps the listed digest and is reported', async () => {
