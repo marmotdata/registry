@@ -100,7 +100,9 @@ export async function crawl({
 				.map((t) => ({ tag: t.name, version: TAG_RE.exec(t.name)?.[1] }))
 				.filter((t) => t.version)
 				.sort((a, b) => compareVersions(b.version, a.version));
-			const fresh = tags.filter((t) => !seen.has(t.version)).slice(0, maxNewReleases);
+			// Versions at or below pruned_through failed and were dropped from the record; they are not checked again.
+			const floor = record?.pruned_through;
+			const fresh = tags.filter((t) => !seen.has(t.version) && !(floor && compareVersions(t.version, floor) <= 0)).slice(0, maxNewReleases);
 			const releases = [];
 			for (const t of fresh) {
 				const manifest = await github.manifest(name, t.tag);

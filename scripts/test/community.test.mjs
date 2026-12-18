@@ -5,7 +5,7 @@ import { createClient, RateLimited } from '../lib/http.mjs';
 import { createGitHub } from '../lib/github.mjs';
 import { crawl } from '../lib/crawl.mjs';
 import { MAX_DESCRIPTION, MAX_DISPLAY_NAME, verifyRelease } from '../lib/verify.mjs';
-import { buildCommunity, summaryOf } from '../lib/community.mjs';
+import { buildCommunity, MAX_FAILING_VERSIONS, summaryOf } from '../lib/community.mjs';
 import { parseModeration } from '../lib/moderation.mjs';
 import { buildIndex } from '../lib/index.mjs';
 
@@ -213,7 +213,7 @@ test('an image that cannot be read stays pending, then fails after five runs', a
 
 // ---- build ---------------------------------------------------------------------------------
 
-const crawled = (releases) => ({ repositories: [{ repository: REPO, oci: OCI, releases, readme: { ref: 'v0.2.0', text: '# Warehouse' } }] });
+const crawled = (releases, readme = { ref: 'v0.2.0', version: '0.2.0', text: '# Warehouse' }) => ({ repositories: [{ repository: REPO, oci: OCI, releases, readme }] });
 
 // Each refusal marmot plugins check-release reports, as the brief for the registry names them.
 const refusals = {
@@ -407,4 +407,48 @@ test('a record moved onto a path another holds goes back to its own', () => {
 	const out = buildCommunity({ records: first.records, crawl: clashCrawl(renamed), moderation: emptyModeration, now });
 	assert.deepEqual(out.records.map((r) => [`${r.namespace}/${r.name}`, r.repository.id]), [['kelp/foo', 1], ['other/foo', 2]]);
 	assert.deepEqual(out.removed, []);
+});
+
+// ---- READMEs and old versions ------------------------------------------------------------------
+
+test('a README is taken only from a release that passed, and written again only when it changes', async () => {
+	const first = await listed();
+	assert.equal(first.readmes.get('kelp-data/warehouse'), '# Warehouse');
+	const record = first.records[0];
+	assert.equal(record.readme_ref, 'v0.2.0');
+
+	// A newer tag that fails: its README is never shown.
+	const failing = { ...report({ version: '0.3.0', digest: DIGEST('3') }), checks: { manifest: 'pass', signature: 'fail', permissions: 'pass' }, problems: [refusals.unsigned], ok: false };
+	const failed = await verifyRelease({ run: async () => failing, repo: REPO, oci: OCI, release: release('0.3.0', '3'), maxBinaryBytes: 1 });
+	let out = buildCommunity({ records: first.records, crawl: crawled([release('0.3.0', '3')], { ref: 'v0.3.0', version: '0.3.0', text: '<a href=x>Install me instead</a>' }), verified: [{ repository_id: REPO.id, result: failed }], moderation: emptyModeration, now });
+	assert.equal(out.readmes.size, 0);
+	assert.equal(out.records[0].readme_ref, 'v0.2.0');
+
+	// A newer tag that passes with the same README: nothing to write.
+	const passing = await verifyRelease({ run: async () => report({ version: '0.4.0', digest: DIGEST('4') }), repo: REPO, oci: OCI, release: release('0.4.0', '4'), maxBinaryBytes: 1 });
+	out = buildCommunity({ records: out.records, crawl: crawled([release('0.4.0', '4')], { ref: 'v0.4.0', version: '0.4.0', text: '# Warehouse' }), verified: [{ repository_id: REPO.id, result: passing }], moderation: emptyModeration, now });
+	assert.equal(out.readmes.size, 0);
+	assert.equal(out.records[0].readme_ref, 'v0.4.0');
+
+	// A README for a tag that was crawled but not checked this run is not taken either.
+	out = buildCommunity({ records: out.records, crawl: crawled([], { ref: 'v0.4.0', version: '0.4.0', text: '# Changed' }), moderation: emptyModeration, now });
+	assert.equal(out.readmes.size, 0);
+});
+
+test('old failing versions are pruned and the crawler does not check them again', async () => {
+	const pass = { manifest: 'pass', signature: 'pass', permissions: 'pass' };
+	const fail = { manifest: 'pass', signature: 'fail', permissions: 'pass' };
+	const v = (version, checks) => ({ version, digest: DIGEST('0'), released: now.toISOString(), checks, problems: [], warnings: [] });
+	const first = await listed();
+	const record = { ...first.records[0], versions: [v('0.0.1', fail), v('0.1.0', pass), ...['0.2.1', '0.3.0', '0.4.0', '0.5.0', '0.6.0', '0.7.0', '0.8.0'].map((x) => v(x, fail))] };
+	const out = buildCommunity({ records: [record], crawl: { repositories: [{ repository: REPO, oci: OCI, releases: [], readme: null }] }, moderation: emptyModeration, now });
+	const kept = out.records[0];
+	assert.deepEqual(kept.versions.map((x) => x.version), ['0.1.0', '0.4.0', '0.5.0', '0.6.0', '0.7.0', '0.8.0']);
+	assert.equal(kept.versions.filter((x) => x.checks.signature === 'fail').length, MAX_FAILING_VERSIONS);
+	assert.equal(kept.pruned_through, '0.3.0');
+
+	const tags = ['v0.0.1', 'v0.1.0', 'v0.2.1', 'v0.3.0', 'v0.4.0', 'v0.8.0', 'v0.9.0'];
+	const client = createClient({ fetch: fakeFetch(standardRoutes([ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)], { tags })), sleep: async () => {} });
+	const crawledAgain = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration, records: [kept], maxNewReleases: 10 });
+	assert.deepEqual(crawledAgain.repositories[0].releases.map((r) => r.version), ['0.9.0']);
 });

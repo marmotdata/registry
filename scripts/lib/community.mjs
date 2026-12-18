@@ -2,12 +2,15 @@
 // and install counts (community/installs.json) into the next records and what the site and Marmot
 // read: the listing (a summary of each listed plugin), one entry per plugin and one status per plugin.
 
+import { createHash } from 'node:crypto';
 import { blockedPublisher } from './moderation.mjs';
 import { compareVersions } from './crawl.mjs';
 import { capText, MAX_DESCRIPTION } from './verify.mjs';
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
 const NEW_PUBLISHER_DAYS = 30;
+/** Failing versions kept per record, newest first, besides those newer than its newest passed version being kept anyway up to this. */
+export const MAX_FAILING_VERSIONS = 5;
 const RECENT_DAYS = 90;
 export const INSTALL_BUCKETS = { '10+': 10, '50+': 50, '100+': 100, '500+': 500, '1k+': 1000 };
 const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
@@ -69,11 +72,20 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 		record.publisher = { login: repo.owner, url: `https://github.com/${repo.owner}` };
 		record.identity.source_repository = repo.full_name;
 		record.last_checked = nowISO;
-		if (crawled.readme) {
-			readmes.set(repo.id, crawled.readme.text);
-			record.readme_ref = crawled.readme.ref;
-		}
 		for (const result of results) mergeRelease(record, result, nowISO);
+		// The README shown is the one at a release that passed in this run, never at an unchecked tag;
+		// it is written again only when its text changes.
+		const readme = crawled.readme;
+		const at = readme && record.versions.find((v) => v.version === readme.version);
+		if (at && passed(at) && results.some((r) => r.version === readme.version)) {
+			const sha256 = createHash('sha256').update(readme.text).digest('hex');
+			record.readme_ref = readme.ref;
+			if (record.readme_sha256 !== sha256) {
+				record.readme_sha256 = sha256;
+				readmes.set(repo.id, readme.text);
+			}
+		}
+		pruneVersions(record);
 	}
 
 	let outRecords = [];
@@ -122,6 +134,22 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 	const repositories = Object.fromEntries(outRecords.filter((r) => r.repository.full_name).map((r) => [r.repository.full_name.toLowerCase(), recordPath(r)]));
 	const clashed = clashes.map(({ repository, path, held_by }) => ({ repository, path, held_by }));
 	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)].filter((p) => !outRecords.some((r) => recordPath(r) === p)), clashes: clashed };
+}
+
+/**
+ * Drops the failing versions no one needs: those older than the newest version that passed, and
+ * all but the newest MAX_FAILING_VERSIONS of the rest. pruned_through remembers the highest version
+ * dropped, so the crawler never checks those tags again.
+ */
+export function pruneVersions(record) {
+	const newestPassed = record.versions.filter(passed).at(-1)?.version;
+	const failing = record.versions.filter((v) => !passed(v) && !isPending(v));
+	const keep = new Set(failing.filter((v) => !newestPassed || compareVersions(v.version, newestPassed) > 0).slice(-MAX_FAILING_VERSIONS));
+	const dropped = failing.filter((v) => !keep.has(v));
+	if (!dropped.length) return;
+	record.versions = record.versions.filter((v) => !dropped.includes(v));
+	const highest = [record.pruned_through, ...dropped.map((v) => v.version)].filter(Boolean).sort(compareVersions).at(-1);
+	record.pruned_through = highest;
 }
 
 /** Adds one checked release to a record. A version that was listed keeps its digest: a moved tag is a problem, never a new listing. */
