@@ -337,3 +337,50 @@ test('no community entry ever enters the plugins the signed index vouches for', 
 	const index = buildIndex({ src, moderation: emptyModeration, now });
 	assert.deepEqual(index.plugins, {});
 });
+
+// ---- name clashes ----------------------------------------------------------------------------
+
+const clashRepo = (name, id) => ({ full_name: `acme/${name}`, url: `https://github.com/acme/${name}`, id, owner: 'acme', owner_id: 7, stars: 0 });
+const clashResult = (version, c, workflow) => ({ version, digest: DIGEST(c), name: 'foo', display_name: 'Foo', checks: { manifest: 'pass', signature: 'pass', permissions: 'pass' }, problems: [], warnings: [], workflow });
+const clashCrawl = (...repos) => ({ repositories: repos.map((r) => ({ repository: r, oci: `ghcr.io/${r.full_name}`, releases: [], readme: null })) });
+/** What build-community.mjs writes: one file per path, the last record for a path winning. */
+const written = (records) => new Map(records.map((r) => [`${r.namespace}/${r.name}`, r]));
+
+// A second repository of the same owner publishing the same name used to overwrite the listed record.
+test('a second repository naming a listed plugin never takes its path, and first_listed is kept', () => {
+	const a = clashRepo('a', 500);
+	const b = clashRepo('b', 400);
+	let out = buildCommunity({ crawl: clashCrawl(a), verified: [{ repository_id: 500, result: clashResult('1.0.0', 'a', '.github/workflows/release.yml') }], moderation: emptyModeration, now: new Date('2026-11-01') });
+	const firstListed = out.listing[0].first_listed;
+
+	out = buildCommunity({ records: [...written(out.records).values()], crawl: clashCrawl(b), verified: [{ repository_id: 400, result: clashResult('0.1.0', 'b', '.github/workflows/evil.yml') }], moderation: emptyModeration, now: new Date('2026-12-01') });
+	assert.equal(out.records.length, 1);
+	assert.equal(written(out.records).get('acme/foo').repository.full_name, 'acme/a');
+	assert.deepEqual(out.clashes, [{ repository: 'acme/b', path: 'acme/foo', held_by: 'acme/a' }]);
+
+	out = buildCommunity({ records: [...written(out.records).values()], crawl: clashCrawl(a, b), verified: [{ repository_id: 500, result: clashResult('1.0.0', 'a', '.github/workflows/release.yml') }, { repository_id: 400, result: clashResult('0.2.0', 'b', '.github/workflows/evil.yml') }], moderation: emptyModeration, now: new Date('2026-12-01T00:30:00Z') });
+	assert.deepEqual(out.listing.map((e) => [e.repository.full_name, e.first_listed]), [['acme/a', firstListed]]);
+	assert.equal(out.statuses.get('acme/foo').repository, a.url);
+	assert.deepEqual(out.repositories, { 'acme/a': 'acme/foo' });
+	assert.deepEqual(out.removed, []);
+});
+
+test('two new repositories naming one plugin in the same run: one record is written', () => {
+	const a = clashRepo('a', 500);
+	const b = clashRepo('b', 400);
+	const out = buildCommunity({ crawl: clashCrawl(a, b), verified: [{ repository_id: 500, result: clashResult('1.0.0', 'a') }, { repository_id: 400, result: clashResult('1.0.0', 'b') }], moderation: emptyModeration, now });
+	assert.deepEqual(out.records.map((r) => r.repository.full_name), ['acme/b']);
+	assert.deepEqual(out.clashes, [{ repository: 'acme/a', path: 'acme/foo', held_by: 'acme/b' }]);
+});
+
+test('a record moved onto a path another holds goes back to its own', () => {
+	const held = { full_name: 'kelp/x', url: 'https://github.com/kelp/x', id: 1, owner: 'kelp', owner_id: 1, stars: 0 };
+	const mover = { full_name: 'other/x', url: 'https://github.com/other/x', id: 2, owner: 'other', owner_id: 2, stars: 0 };
+	const first = buildCommunity({ crawl: clashCrawl(held, mover), verified: [{ repository_id: 1, result: clashResult('1.0.0', '1') }, { repository_id: 2, result: clashResult('1.0.0', '2') }], moderation: emptyModeration, now });
+	assert.deepEqual([...written(first.records).keys()], ['kelp/foo', 'other/foo']);
+	// The owner of other/x is renamed to kelp, so its record would move to kelp/foo.
+	const renamed = { ...mover, full_name: 'kelp/x2', url: 'https://github.com/kelp/x2', owner: 'kelp' };
+	const out = buildCommunity({ records: first.records, crawl: clashCrawl(renamed), moderation: emptyModeration, now });
+	assert.deepEqual(out.records.map((r) => [`${r.namespace}/${r.name}`, r.repository.id]), [['kelp/foo', 1], ['other/foo', 2]]);
+	assert.deepEqual(out.removed, []);
+});

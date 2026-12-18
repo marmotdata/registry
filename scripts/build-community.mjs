@@ -47,6 +47,8 @@ for (const [id, entry] of result.entries) writeJSON(resolve(out, 'community', `$
 for (const [id, status] of result.statuses) writeJSON(resolve(out, 'status', `${id}.json`), status);
 writeJSON(resolve(out, 'status', 'repositories.json'), result.repositories);
 
+for (const c of result.clashes) console.log(`${c.repository} also names ${c.path}, which ${c.held_by} holds; left as it was`);
+
 const states = {};
 for (const r of result.records) states[r.status.state] = (states[r.status.state] ?? 0) + 1;
 console.log(`Wrote ${result.listing.length} listed community plugins; records by state: ${JSON.stringify(states)}`);

@@ -75,17 +75,22 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 		for (const result of results) mergeRelease(record, result, nowISO);
 	}
 
-	const outRecords = [];
+	let outRecords = [];
 	const removed = [];
 	for (const [id, record] of byRepo) {
 		if (blockedPublisher(moderation, record.repository.owner_id)) {
 			if (originalPaths.has(id)) removed.push(originalPaths.get(id));
 			continue;
 		}
-		if (originalPaths.has(id) && originalPaths.get(id) !== recordPath(record)) removed.push(originalPaths.get(id));
 		outRecords.push(record);
 	}
-	resolveNameClashes(outRecords);
+	const originals = new Map(records.map((r) => [r.repository.id, r]));
+	const clashes = resolveNameClashes(outRecords, originals, originalPaths);
+	for (const c of clashes) readmes.delete(c.repository_id);
+	for (const record of outRecords) {
+		const id = record.repository.id;
+		if (originalPaths.has(id) && originalPaths.get(id) !== recordPath(record)) removed.push(originalPaths.get(id));
+	}
 	for (const record of outRecords) applyStatus(record, moderation, nowISO);
 
 	const firstListedByOwner = new Map();
@@ -114,7 +119,8 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 	listing.sort((a, b) => b.rank - a.rank || `${a.namespace}/${a.name}`.localeCompare(`${b.namespace}/${b.name}`));
 	const readmesByPath = new Map([...readmes].filter(([id]) => outRecords.some((r) => r.repository.id === id)).map(([id, text]) => [recordPath(byRepo.get(id)), text]));
 	const repositories = Object.fromEntries(outRecords.filter((r) => r.repository.full_name).map((r) => [r.repository.full_name.toLowerCase(), recordPath(r)]));
-	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)] };
+	const clashed = clashes.map(({ repository, path, held_by }) => ({ repository, path, held_by }));
+	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)].filter((p) => !outRecords.some((r) => recordPath(r) === p)), clashes: clashed };
 }
 
 /** Adds one checked release to a record. A version that was listed keeps its digest: a moved tag is a problem, never a new listing. */
@@ -159,22 +165,42 @@ function mergeRelease(record, result, nowISO) {
 	record.versions.sort((a, b) => compareVersions(a.version, b.version));
 }
 
-/** Two repositories of one owner may not publish the same name: the one listed first keeps it. */
-function resolveNameClashes(records) {
-	const owners = new Map();
-	for (const r of records) {
-		const key = recordPath(r);
-		const list = owners.get(key) ?? [];
-		list.push(r);
-		owners.set(key, list);
-	}
-	for (const list of owners.values()) {
-		if (list.length < 2) continue;
-		list.sort((a, b) => (a.first_listed ?? '9999').localeCompare(b.first_listed ?? '9999') || a.repository.id - b.repository.id);
-		for (const r of list.slice(1)) {
-			r.name_taken_by = list[0].repository.full_name;
+/**
+ * Two repositories may never be written to one path, community/<namespace>/<name>. The record
+ * already there keeps it, with its first_listed; among records new to the path, the one listed
+ * first, then the lowest repository ID, takes it. A record that loses goes back to what was
+ * committed for it, at its own path, or, if it is new, is left out. Changes records in place and
+ * returns what was turned away.
+ */
+function resolveNameClashes(records, originals, originalPaths) {
+	const clashes = [];
+	for (let changed = true; changed; ) {
+		changed = false;
+		const byPath = new Map();
+		for (const r of records) {
+			const list = byPath.get(recordPath(r)) ?? [];
+			list.push(r);
+			byPath.set(recordPath(r), list);
+		}
+		for (const [path, list] of byPath) {
+			if (list.length < 2) continue;
+			const holds = (r) => (originalPaths.get(r.repository.id) === path ? 0 : 1);
+			list.sort((a, b) => holds(a) - holds(b) || (a.first_listed ?? '9999').localeCompare(b.first_listed ?? '9999') || a.repository.id - b.repository.id);
+			for (const loser of list.slice(1)) {
+				const id = loser.repository.id;
+				const original = originals.get(id);
+				const i = records.indexOf(loser);
+				if (original && originalPaths.get(id) !== path) {
+					records[i] = structuredClone(original);
+					changed = true;
+				} else {
+					records.splice(i, 1);
+				}
+				clashes.push({ repository: loser.repository.full_name, repository_id: id, path, held_by: list[0].repository.full_name });
+			}
 		}
 	}
+	return clashes;
 }
 
 function applyStatus(record, moderation, nowISO) {
@@ -191,13 +217,11 @@ function applyStatus(record, moderation, nowISO) {
 	const listable = record.versions.filter((v) => passed(v) && !v.yanked);
 	const newest = record.versions.at(-1);
 	let state;
-	if (record.name_taken_by) state = 'failing';
-	else if (applies && mod.delisted) state = 'delisted';
+	if (applies && mod.delisted) state = 'delisted';
 	else if (listable.length) state = 'listed';
 	else if (record.versions.length && record.versions.every(isPending)) state = 'pending';
 	else state = 'failing';
 	const problems = [];
-	if (record.name_taken_by) problems.push(`name-taken: ${record.name_taken_by} already publishes ${id}. Give this plugin another name in marmot-plugin.yaml.`);
 	if (newest && !passed(newest) && !isPending(newest)) problems.push(...newest.problems.map(line));
 	for (const v of listable) problems.push(...(v.problems ?? []).filter((p) => p.code === 'version-moved').map(line));
 	if (state === 'listed' && !record.first_listed) record.first_listed = nowISO;
@@ -208,7 +232,6 @@ function applyStatus(record, moderation, nowISO) {
 		new_publisher: record.status?.new_publisher ?? false,
 		...(state === 'delisted' ? { reason: mod.reason } : {})
 	};
-	delete record.name_taken_by;
 }
 
 function rankOf(record, installs, now) {
