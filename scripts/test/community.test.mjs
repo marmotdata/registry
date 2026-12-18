@@ -38,9 +38,16 @@ function fakeFetch(routes, seen = []) {
 const b64 = (s) => Buffer.from(s).toString('base64');
 const fileBody = (path, text) => ({ body: { type: 'file', encoding: 'base64', path, size: text.length, content: b64(text) } });
 
+/** Answers GET /users/<login> for each repository's owner with an account well over 30 days old. */
+function accountRoute(repos) {
+	const ids = new Map(repos.map((r) => [r.owner.login, r.owner.id]));
+	return [/GET https:\/\/api\.github\.com\/users\//, (url) => ({ body: { login: url.split('/').pop(), id: ids.get(url.split('/').pop()), created_at: '2020-01-01T00:00:00Z' } })];
+}
+
 function standardRoutes(repos, { tags = ['v0.1.0', 'v0.2.0', 'latest'] } = {}) {
 	return [
 		[/GET https:\/\/api\.github\.com\/search\/repositories/, { body: { items: repos } }],
+		accountRoute(repos),
 		[/GET https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/tags/, { body: tags.map((name) => ({ name })) }],
 		[/contents\/marmot-plugin\.yaml\?ref=v/, fileBody('marmot-plugin.yaml', MANIFEST)],
 		[/\/readme\?ref=v/, fileBody('README.md', '# Warehouse\n<script>alert(1)</script>\n')],
@@ -102,7 +109,9 @@ test('the crawler caps repositories per owner, skips blocked publishers and arch
 test('the crawler stops at its request budget and says so', async () => {
 	const repos = Array.from({ length: 10 }, (_, i) => ghRepo(`o${i}`, i + 1, 'marmot-plugin-x', 500 + i));
 	const client = createClient({ budget: 4, fetch: fakeFetch(standardRoutes(repos, { tags: [] })), sleep: async () => {} });
-	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration });
+	// The owners' accounts were looked up on an earlier run, so each repository costs one request here.
+	const state = { owners: Object.fromEntries(repos.map((r) => [r.owner.id, { created_at: '2020-01-01T00:00:00Z' }])) };
+	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration, state, maxNewOwners: 10 });
 	assert.match(out.incomplete, /budget/);
 	assert.equal(client.state.used, 4);
 	assert.equal(out.repositories.length, 3);
@@ -129,6 +138,7 @@ test('a registry token realm on another host is never followed', async () => {
 	const seen = [];
 	const routes = [
 		[/GET https:\/\/api\.github\.com\/search/, { body: { items: [ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)] } }],
+		accountRoute([ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)]),
 		[/tags/, { body: [{ name: 'v0.1.0' }] }],
 		[/contents\/marmot-plugin\.yaml/, fileBody('marmot-plugin.yaml', MANIFEST)],
 		[/HEAD https:\/\/ghcr\.io/, { status: 401, headers: { 'www-authenticate': 'Bearer realm="https://evil.example/token"' } }]

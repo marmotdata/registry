@@ -2,12 +2,13 @@ name: Community plugins
 
 # Finds community plugin releases, checks each with marmot plugins check-release (the manifest, the
 # Sigstore signature and identity, and the permissions each binary embeds; no plugin binary is
-# run) and commits the results under community/. The site is then rebuilt from them. The plugin
-# index signing key is never available here: community_blocks are only signed by pages.yaml, from
-# the hand-edited community/moderation.yaml.
+# run) and commits the results under community/, with community/crawl-state.json, which orders the
+# next run. The site is then rebuilt from them. The plugin index signing key is never available
+# here: community_blocks are only signed by pages.yaml, from the hand-edited
+# community/moderation.yaml. A new plugin can take up to an hour to be listed.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "11 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -82,7 +83,8 @@ jobs:
           name: community
           path: ${{ runner.temp }}/community
 
-      # Only the records the check job wrote are taken; the hand-edited files stay as committed.
+      # Only the records and the crawl state the check job wrote are taken; the hand-edited files stay
+      # as committed.
       - name: Commit the records
         id: commit
         run: |
@@ -93,6 +95,7 @@ jobs:
               mkdir -p "community/$(dirname "$file")"
               cp "${RUNNER_TEMP}/community/${file}" "community/${file}"
             done
+          cp "${RUNNER_TEMP}/community/crawl-state.json" community/crawl-state.json
           git add -A community
           git restore --staged community/moderation.yaml community/known.yaml
           if git diff --cached --quiet; then

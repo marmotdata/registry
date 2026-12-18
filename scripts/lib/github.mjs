@@ -38,6 +38,10 @@ export function createGitHub({ client, token } = {}) {
 			return found.slice(0, max);
 		},
 		repository: (fullName) => json(`/repos/${fullName}`, { allow404: true }),
+		/** A repository by its numeric ID, which survives renames and transfers. */
+		repositoryById: (id) => json(`/repositories/${Number(id)}`, { allow404: true }),
+		/** A user or organisation account, for its creation date. */
+		account: (login) => json(`/users/${encodeURIComponent(login)}`, { allow404: true }),
 		tags: (fullName) => json(`/repos/${fullName}/tags?per_page=100`),
 		manifest: (fullName, ref) => file(`/repos/${fullName}/contents/marmot-plugin.yaml?ref=${encodeURIComponent(ref)}`, MAX_MANIFEST_BYTES),
 		readme: (fullName, ref) => file(`/repos/${fullName}/readme?ref=${encodeURIComponent(ref)}`, MAX_README_BYTES)

@@ -1,9 +1,17 @@
 // A small HTTP client for the community crawler: a per-run request budget shared by every host,
-// retries with backoff on server errors and rate limits, and a fetch that tests replace.
+// an optional cap for the repository being crawled, retries with backoff on server errors and rate
+// limits, and a fetch that tests replace.
 
 export class BudgetExhausted extends Error {
 	constructor() {
 		super('the request budget for this run is spent; the rest waits for the next run');
+	}
+}
+
+/** One repository used up its share of the run's requests; the crawler moves on to the next. */
+export class RequestCapReached extends Error {
+	constructor(cap) {
+		super(`used its ${cap} requests for this run`);
 	}
 }
 
@@ -17,10 +25,13 @@ export class RateLimited extends Error {
 const sleepFor = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createClient({ fetch = globalThis.fetch, budget = 400, sleep = sleepFor, maxWaitMs = 60_000, now = () => Date.now() } = {}) {
-	const state = { used: 0, budget };
+	// scoped counts the requests since limit() was last called; cap is Infinity when nothing is scoped.
+	const state = { used: 0, budget, scoped: 0, cap: Infinity };
 	async function request(url, init = {}, attempt = 0) {
 		if (state.used >= state.budget) throw new BudgetExhausted();
+		if (state.scoped >= state.cap) throw new RequestCapReached(state.cap);
 		state.used++;
+		state.scoped++;
 		let res;
 		try {
 			res = await fetch(url, { ...init, redirect: init.redirect ?? 'follow', signal: AbortSignal.timeout(30_000) });
@@ -47,7 +58,12 @@ export function createClient({ fetch = globalThis.fetch, budget = 400, sleep = s
 		}
 		return res;
 	}
-	return { request, state };
+	/** Caps the requests made from now on at cap, until the next call; limit(Infinity) lifts it. */
+	function limit(cap) {
+		state.scoped = 0;
+		state.cap = cap;
+	}
+	return { request, limit, state };
 }
 
 /** Reads at most maxBytes of a response body as text, refusing more. */
