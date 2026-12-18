@@ -6,7 +6,7 @@
 // Usage:
 //   node scripts/crawl-community.mjs
 //   COMMUNITY_BUDGET=400 COMMUNITY_MAX_REPOS=200 COMMUNITY_PER_OWNER=10 node scripts/crawl-community.mjs
-//   COMMUNITY_FIXTURE=path/to/fixture.json node scripts/crawl-community.mjs   # answers from a file, for tests
+//   COMMUNITY_FIXTURE=path/to/fixture.json node scripts/crawl-community.mjs   # GitHub answers from a file, for tests
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,10 +21,11 @@ import { readRecords, writeJSON } from './lib/files.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
 
-/** A fetch that answers from a JSON file of {"<METHOD> <url>": {status, headers, body}}, so the crawler runs offline. */
+/** A fetch that answers GitHub API calls from a JSON file of {"<METHOD> <url>": {status, headers, body}}, so the crawler runs without GitHub; image registries are still asked. */
 function fixtureFetch(path) {
 	const answers = JSON.parse(readFileSync(path, 'utf8'));
 	return async (url, init = {}) => {
+		if (!url.startsWith('https://api.github.com/')) return fetch(url, init);
 		const key = `${init.method ?? 'GET'} ${url}`;
 		const a = answers[key];
 		if (!a) return new Response('not in fixture', { status: 404 });
