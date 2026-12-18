@@ -16,7 +16,7 @@
 
 	const footerLinks = [
 		{ label: 'Docs', href: 'https://marmotdata.io/docs/introduction' },
-		{ label: 'Build a plugin', href: 'https://marmotdata.io/docs/Develop/creating-plugins' },
+		{ label: 'Build a plugin', href: 'https://marmotdata.io/docs/Develop/create-community-plugin' },
 		{ label: 'Registry source', href: 'https://github.com/marmotdata/registry' },
 		{ label: 'Community', href: 'https://discord.gg/TWCk7hVFN4' }
 	];

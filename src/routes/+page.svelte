@@ -231,7 +231,7 @@
 		<div slot="footer" class="build-own">
 			<p class="mm-heading-sm">Missing an integration?</p>
 			<p class="mm-caption">Plugins are small Go programs built with the SDK.</p>
-			<mm-link href="https://marmotdata.io/docs/Develop/creating-plugins" external>Build your own</mm-link>
+			<mm-link href="https://marmotdata.io/docs/Develop/create-community-plugin" external>Build your own</mm-link>
 		</div>
 	</mm-facet-sidebar>
 

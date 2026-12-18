@@ -169,6 +169,9 @@
 									<li><code class="mm-mono">{p.code}</code>: {messageText(p)}</li>
 								{/each}
 							</ul>
+							<mm-link href="https://marmotdata.io/docs/Develop/plugin-manifest-reference#check-codes" external
+								>What each code means</mm-link
+							>
 						</div>
 					{/if}
 					{#if r.warnings?.length}
