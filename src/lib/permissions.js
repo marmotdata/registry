@@ -81,6 +81,10 @@ function signInLine(s) {
 			return 'Signs in through GitHub, limited to the repositories you choose';
 		case 'aws':
 			return 'Signs in to AWS with the role or keys you set in each pipeline';
+		case 'gcp':
+			return 'Signs in to Google Cloud with the identity you set in each pipeline';
+		case 'azure':
+			return 'Signs in to Entra ID with the identity you set in each pipeline';
 		default:
 			return `Signs in with ${s.type}`;
 	}

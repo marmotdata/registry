@@ -87,6 +87,8 @@ const cases = [
 	],
 	['github sign-in', { sign_in: [{ type: 'github' }] }, ['Signs in through GitHub, limited to the repositories you choose']],
 	['aws sign-in', { sign_in: [{ type: 'aws' }] }, ['Signs in to AWS with the role or keys you set in each pipeline']],
+	['gcp sign-in', { sign_in: [{ type: 'gcp' }] }, ['Signs in to Google Cloud with the identity you set in each pipeline']],
+	['azure sign-in', { sign_in: [{ type: 'azure' }] }, ['Signs in to Entra ID with the identity you set in each pipeline']],
 	['other sign-in', { sign_in: [{ type: 'saml' }] }, ['Signs in with saml']],
 	[
 		'everything, in order',
