@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { base } from '$app/paths';
-	import { communityPath, type ListedPlugin } from '$lib/community';
+	import { communityPath, publishedBy, type ListedPlugin } from '$lib/community';
 	import { categoryOf, sortFeatures, statusInfo } from '$lib/taxonomy';
 	import PluginIcon from './PluginIcon.svelte';
 
@@ -37,6 +37,9 @@
 	</div>
 
 	<p class="description">{plugin.description}</p>
+	{#if plugin.community}
+		<p class="publisher mm-caption">{publishedBy(plugin.namespace)}</p>
+	{/if}
 
 	<div class="tags">
 		{#if plugin.community}
@@ -119,6 +122,10 @@
 		margin: 0;
 		min-block-size: calc(2 * 1.45em);
 		font: var(--text-dense);
+		color: var(--mm-text-2);
+	}
+	.publisher {
+		margin: 0;
 		color: var(--mm-text-2);
 	}
 	.tags {

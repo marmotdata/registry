@@ -7,6 +7,15 @@ export type ListedPlugin = Plugin & { community?: CommunityPlugin };
 
 export const REPORT_REPO = 'https://github.com/marmotdata/registry';
 
+/** The third-party notice shown above community listings and on every community plugin page. Marmot's console, CLI and docs say the same words. */
+export const COMMUNITY_NOTICE =
+	'Community plugins are published by their authors, not the Marmot project. The Marmot project does not review, maintain or support them and is not responsible for what they do. Marmot checks each release\'s signature and runs it in a sandbox, but read its permissions and source before you install it.';
+
+/** The short form of the notice, for a community plugin's card. */
+export function publishedBy(owner: string): string {
+	return `Published by ${owner}, not the Marmot project.`;
+}
+
 /** Plugin ids as the status page accepts them: owner/name, lower case. */
 export const PLUGIN_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 

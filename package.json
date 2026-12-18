@@ -14,7 +14,7 @@
 		"build": "pnpm prebuild:data && vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"test": "node --test scripts/test/*.test.mjs src/lib/permissions.test.mjs src/lib/icons.test.mjs"
+		"test": "node --test scripts/test/*.test.mjs src/lib/permissions.test.mjs src/lib/icons.test.mjs src/lib/community.test.mjs"
 	},
 	"devDependencies": {
 		"@marmotdata/svelte": "^0.1.8",

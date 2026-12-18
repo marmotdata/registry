@@ -4,7 +4,7 @@
 	import PluginIcon from '$lib/components/PluginIcon.svelte';
 	import { categoryOf } from '$lib/taxonomy';
 	import { describePermissions, SANDBOX_LINE } from '$lib/permissions.js';
-	import { formatDate, reportUrl, shortDigest, statusPath } from '$lib/community';
+	import { COMMUNITY_NOTICE, formatDate, reportUrl, shortDigest, statusPath } from '$lib/community';
 	import type { StatusMessage } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -65,10 +65,6 @@
 			<mm-copy-button value={pluginId} label="Copy plugin ID" icon-only size="sm"></mm-copy-button>
 		</p>
 		<p class="description">{plugin.description}</p>
-		<p class="tier-note mm-caption">
-			Community plugins are published by their authors, signed by their own release workflow and checked by
-			the registry. Marmot runs them in a sandbox with only the permissions listed below.
-		</p>
 	</div>
 	<mm-breadcrumbs slot="breadcrumbs">
 		<mm-breadcrumb href="{base}/">Registry</mm-breadcrumb>
@@ -95,6 +91,8 @@
 		</mm-button>
 	{/if}
 </mm-page-header>
+
+<mm-callout class="notice" tone="warning" data-testid="community-notice">{COMMUNITY_NOTICE}</mm-callout>
 
 {#each warnings as w (w.code + w.message)}
 	<mm-callout class="notice" tone="warning" heading={warningHeading(w)}>{w.message}</mm-callout>
@@ -269,9 +267,6 @@
 		color: var(--mm-text-2);
 	}
 	.description,
-	.tier-note {
-		max-inline-size: 72ch;
-	}
 	.tags {
 		display: flex;
 		flex-wrap: wrap;

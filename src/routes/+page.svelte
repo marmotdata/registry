@@ -6,7 +6,7 @@
 	import { setProps } from '$lib/props';
 	import { CATEGORIES, categoryInfo, categoryOf, sortFeatures } from '$lib/taxonomy';
 	import { SITE_URL } from '$lib/site';
-	import { toListing, type ListedPlugin } from '$lib/community';
+	import { COMMUNITY_NOTICE, toListing, type ListedPlugin } from '$lib/community';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -281,6 +281,11 @@
 				<mm-button slot="action" variant="primary" onclick={clearAll}>Clear search and filters</mm-button>
 			</mm-empty-state>
 		{:else if filtered.length > 0}
+			{#if filtered.some((p) => p.community)}
+				<mm-callout class="community-notice" tone="warning" data-testid="community-notice"
+					>{COMMUNITY_NOTICE}</mm-callout
+				>
+			{/if}
 			<div class="grid">
 				{#each filtered as plugin ((plugin.community ? 'community:' : '') + plugin.namespace + '/' + plugin.name)}
 					<PluginCard {plugin} />
@@ -387,6 +392,10 @@
 		margin-inline-start: auto;
 	}
 
+	.community-notice {
+		display: block;
+		margin-block-end: var(--space-4);
+	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
