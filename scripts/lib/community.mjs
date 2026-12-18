@@ -1,6 +1,6 @@
 // Turns the committed community records, a crawl, its check results, community/moderation.yaml
-// and install counts into the next records and what the site and Marmot read: the listing, one
-// entry per plugin and one status per plugin.
+// and install counts (community/installs.json) into the next records and what the site and Marmot
+// read: the listing, one entry per plugin and one status per plugin.
 
 import { blockedPublisher } from './moderation.mjs';
 import { compareVersions } from './crawl.mjs';
@@ -8,7 +8,7 @@ import { compareVersions } from './crawl.mjs';
 const NAME_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
 const NEW_PUBLISHER_DAYS = 30;
 const RECENT_DAYS = 90;
-const INSTALL_BUCKETS = { '10+': 10, '50+': 50, '100+': 100, '500+': 500, '1k+': 1000 };
+export const INSTALL_BUCKETS = { '10+': 10, '50+': 50, '100+': 100, '500+': 500, '1k+': 1000 };
 const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 
 const passed = (v) => v.checks && ['manifest', 'signature', 'permissions'].every((c) => v.checks[c] === 'pass');

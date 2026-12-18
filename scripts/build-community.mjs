@@ -4,8 +4,8 @@
 // static/community/<namespace>/<name>.json (one plugin, as `marmot plugins install
 // <namespace>/<name>` reads it), static/status/<namespace>/<name>.json (every check result) and
 // static/status/repositories.json (each repository's plugin, for `marmot plugins status <owner/repo>`).
-// community/moderation.yaml delists and yanks; build/community/installs.json, when present, adds
-// install counts to the ranking.
+// community/moderation.yaml delists and yanks; community/installs.json, committed by the installs
+// workflow, adds active install counts to the ranking.
 //
 // Usage:
 //   node scripts/build-community.mjs            # on a site build: the listing from the committed records
@@ -27,7 +27,7 @@ const result = buildCommunity({
 	crawl: fromCrawl ? readJSON(resolve(root, 'build', 'community', 'crawl.json'), null) : null,
 	verified: fromCrawl ? readJSON(resolve(root, 'build', 'community', 'verified.json'), []) : [],
 	moderation: parseModeration(readFileSync(resolve(recordsDir, 'moderation.yaml'), 'utf8')),
-	installs: readJSON(resolve(root, 'build', 'community', 'installs.json'), { plugins: {} }).plugins ?? {}
+	installs: readJSON(resolve(recordsDir, 'installs.json'), { plugins: {} }).plugins ?? {}
 });
 
 if (fromCrawl) {
