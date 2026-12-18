@@ -9,10 +9,16 @@
 //   - provider: the plugin's icon key differs from the design system's provider key.
 //
 // hasDark swaps in static/img/dark-<name>.<ext> on Peat, for marks near-invisible on one ground.
+//
+// Any other key with no mark, which is most community plugins, gets the design system's neutral
+// plugin glyph through <mm-icon>, so no card or page draws an empty square.
+
+import { hasProviderMark, PROVIDER_ICON_FALLBACK } from '@marmotdata/icons';
 
 export type IconSpec =
 	| { provider: string }
-	| { local: string; ext: 'svg' | 'png'; hasDark?: boolean };
+	| { local: string; ext: 'svg' | 'png'; hasDark?: boolean }
+	| { icon: string };
 
 const LOCAL: Record<string, IconSpec> = {
 	amundsen: { local: 'amundsen', ext: 'svg', hasDark: true },
@@ -44,5 +50,7 @@ const LOCAL: Record<string, IconSpec> = {
 };
 
 export function iconSpec(name: string): IconSpec {
-	return LOCAL[name] ?? { provider: name };
+	const local = LOCAL[name];
+	if (local) return local;
+	return name && hasProviderMark(name) ? { provider: name } : { icon: PROVIDER_ICON_FALLBACK };
 }
