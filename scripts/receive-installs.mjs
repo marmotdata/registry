@@ -1,6 +1,6 @@
 // Writes community/installs.json from the install counts the Marmot telemetry service serves, after
-// checking them against the committed listing. Any problem fails the run and leaves the committed
-// counts as they are.
+// checking them against the committed listing. A plugin no longer listed is left out with a
+// warning; any other problem fails the run and leaves the committed counts as they are.
 //
 // Usage: node scripts/receive-installs.mjs
 
@@ -23,6 +23,6 @@ const { listing } = buildCommunity({
 });
 const listed = new Set(listing.map((e) => `${e.namespace}/${e.name}`));
 
-const file = validateInstalls(payload, listed);
+const file = validateInstalls(payload, listed, { warn: (m) => console.log(`::warning::${m}`) });
 writeJSON(resolve(recordsDir, 'installs.json'), file);
 console.log(`Wrote install counts for ${Object.keys(file.plugins).length} plugins`);

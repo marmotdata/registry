@@ -14,8 +14,16 @@ test('no plugin over 10 installs is an empty file, not an error', () => {
 	assert.deepEqual(validateInstalls({ installs: {} }, listed), { plugins: {} });
 });
 
-test('an unlisted plugin fails the whole payload', () => {
-	assert.throws(() => validateInstalls({ installs: { 'kelp-data/warehouse': '10+', 'someone/internal-billing': '50+' } }, listed), /someone\/internal-billing is not listed/);
+// A plugin delisted after the telemetry service read the listing used to fail the whole day's counts.
+test('an unlisted plugin is left out with a warning and the rest are taken', () => {
+	const warnings = [];
+	const file = validateInstalls({ installs: { 'kelp-data/warehouse': '10+', 'someone/internal-billing': '50+' } }, listed, { warn: (m) => warnings.push(m) });
+	assert.deepEqual(file, { plugins: { 'kelp-data/warehouse': '10+' } });
+	assert.deepEqual(warnings, ['someone/internal-billing is not listed; its count is left out']);
+});
+
+test('an unlisted plugin with a bucket outside the fixed set still fails', () => {
+	assert.throws(() => validateInstalls({ installs: { 'someone/internal-billing': '7' } }, listed), /is not one of/);
 });
 
 test('a bucket outside the fixed set fails', () => {

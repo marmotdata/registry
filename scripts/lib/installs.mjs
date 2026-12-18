@@ -38,10 +38,12 @@ const isPlainObject = (v) => typeof v === 'object' && v !== null && !Array.isArr
 
 /**
  * Returns the file to commit, { plugins: { "<namespace>/<name>": "<bucket>" } } with its keys
- * sorted, from what the telemetry service serves, { installs, generated_at }. listed is the set of plugin IDs the listing names.
- * Throws an Error listing every problem when anything in the payload is not exactly as expected.
+ * sorted, from what the telemetry service serves, { installs, generated_at }. listed is the set of
+ * plugin IDs the listing names. A well-formed ID the listing no longer names, such as a plugin
+ * delisted since the service last read the listing, is left out and passed to warn. Throws an
+ * Error listing every problem when anything else in the payload is not exactly as expected.
  */
-export function validateInstalls(payload, listed) {
+export function validateInstalls(payload, listed, { warn = () => {} } = {}) {
 	const problems = [];
 	if (!isPlainObject(payload)) throw new Error('the payload is not an object');
 	const extra = Object.keys(payload).filter((k) => k !== 'installs' && k !== 'generated_at');
@@ -58,9 +60,13 @@ export function validateInstalls(payload, listed) {
 	const plugins = {};
 	for (const id of ids.sort()) {
 		const bucket = installs[id];
-		if (!ID_RE.test(id)) problems.push(`${JSON.stringify(id).slice(0, 100)} is not a plugin ID`);
-		else if (!listed.has(id)) problems.push(`${id} is not listed`);
+		const wellFormed = ID_RE.test(id);
+		if (!wellFormed) problems.push(`${JSON.stringify(id).slice(0, 100)} is not a plugin ID`);
 		if (typeof bucket !== 'string' || !Object.hasOwn(INSTALL_BUCKETS, bucket)) problems.push(`${JSON.stringify(id).slice(0, 100)}: ${JSON.stringify(bucket)?.slice(0, 20)} is not one of ${Object.keys(INSTALL_BUCKETS).join(', ')}`);
+		else if (wellFormed && !listed.has(id)) {
+			warn(`${id} is not listed; its count is left out`);
+			continue;
+		}
 		plugins[id] = bucket;
 	}
 	if (problems.length) throw new Error(problems.join('\n'));

@@ -3,8 +3,8 @@ name: Install counts
 # Reads the daily active install counts of community plugins that the Marmot telemetry service
 # serves at https://telemetry.marmotdata.io/v1/installs ({"installs": {"<namespace>/<name>":
 # "<bucket>"}, "generated_at": ...}, refreshed at 02:40 UTC). The check job fetches it with a
-# timeout and a size cap and validates it strictly (only listed plugins, only the buckets 10+, 50+,
-# 100+, 500+ and 1k+) with no write access; the publish job commits community/installs.json and
+# timeout and a size cap and validates it strictly (only the buckets 10+, 50+, 100+, 500+ and 1k+;
+# a plugin no longer listed is left out with a warning) with no write access; the publish job commits community/installs.json and
 # asks for a site rebuild. Counts only order and label the listing; they never make a plugin
 # trusted or listed.
 on:
