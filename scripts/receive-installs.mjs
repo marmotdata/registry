@@ -1,23 +1,21 @@
-// Writes community/installs.json from the install counts in a repository_dispatch, after checking
-// them against the committed listing. The installs workflow passes the dispatch's client_payload in
-// INSTALLS_PAYLOAD; any problem fails the run and leaves the committed counts as they are.
+// Writes community/installs.json from the install counts the Marmot telemetry service serves, after
+// checking them against the committed listing. Any problem fails the run and leaves the committed
+// counts as they are.
 //
-// Usage: INSTALLS_PAYLOAD='{"installs":{"kelp-data/warehouse":"10+"}}' node scripts/receive-installs.mjs
+// Usage: node scripts/receive-installs.mjs
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { buildCommunity } from './lib/community.mjs';
 import { parseModeration } from './lib/moderation.mjs';
-import { validateInstalls } from './lib/installs.mjs';
+import { fetchInstalls, validateInstalls } from './lib/installs.mjs';
 import { readRecords, writeJSON } from './lib/files.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const recordsDir = resolve(root, 'community');
 
-const raw = process.env.INSTALLS_PAYLOAD ?? '';
-if (raw.length > 1 << 20) throw new Error('the payload is larger than 1 MiB');
-const payload = JSON.parse(raw);
+const payload = await fetchInstalls();
 
 const { listing } = buildCommunity({
 	records: readRecords(recordsDir),

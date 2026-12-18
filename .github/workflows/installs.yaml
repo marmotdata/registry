@@ -1,14 +1,16 @@
 name: Install counts
 
-# Receives the daily active install counts of community plugins, sent by the Marmot telemetry
-# service as a repository_dispatch of type installs whose client_payload is only
-# {"installs": {"<namespace>/<name>": "<bucket>"}}. The check job validates it strictly (only
-# listed plugins, only the buckets 10+, 50+, 100+, 500+ and 1k+) with no write access; the publish
-# job commits community/installs.json and asks for a site rebuild. Counts only order and label the
-# listing; they never make a plugin trusted or listed.
+# Reads the daily active install counts of community plugins that the Marmot telemetry service
+# serves at https://telemetry.marmotdata.io/v1/installs ({"installs": {"<namespace>/<name>":
+# "<bucket>"}, "generated_at": ...}, refreshed at 02:40 UTC). The check job fetches it with a
+# timeout and a size cap and validates it strictly (only listed plugins, only the buckets 10+, 50+,
+# 100+, 500+ and 1k+) with no write access; the publish job commits community/installs.json and
+# asks for a site rebuild. Counts only order and label the listing; they never make a plugin
+# trusted or listed.
 on:
-  repository_dispatch:
-    types: [installs]
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
 
 permissions: {}
 
@@ -36,10 +38,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The payload reaches the script only through the environment, never the shell.
-      - name: Check the counts
-        env:
-          INSTALLS_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+      - name: Fetch and check the counts
         run: node scripts/receive-installs.mjs
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

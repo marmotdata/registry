@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateInstalls } from '../lib/installs.mjs';
+import { fetchInstalls, INSTALLS_URL, validateInstalls } from '../lib/installs.mjs';
 
 const listed = new Set(['kelp-data/warehouse', 'tern/queue']);
 
@@ -40,4 +40,47 @@ test('anything beside installs, or a payload of the wrong shape, fails', () => {
 test('a prototype key is refused', () => {
 	const payload = JSON.parse('{"installs":{"__proto__":"10+"}}');
 	assert.throws(() => validateInstalls(payload, listed), /is not a plugin ID/);
+});
+
+test('what the telemetry service serves, with its date, is taken', () => {
+	assert.deepEqual(validateInstalls({ installs: { 'tern/queue': '50+' }, generated_at: '2026-12-19T02:40:00.000Z' }, listed), { plugins: { 'tern/queue': '50+' } });
+	assert.deepEqual(validateInstalls({ installs: {}, generated_at: null }, listed), { plugins: {} });
+	assert.throws(() => validateInstalls({ installs: {}, generated_at: 'yesterday' }, listed), /generated_at is not a date/);
+	assert.throws(() => validateInstalls({ installs: {}, generated_at: 5 }, listed), /generated_at is not a date/);
+});
+
+const served = (body, init = {}) => async () => new Response(body, { status: 200, ...init });
+
+test('the counts are read from the telemetry service with a timeout and no redirects', async () => {
+	let seen;
+	const fetcher = async (url, init) => {
+		seen = { url, init };
+		return new Response('{"installs":{},"generated_at":null}');
+	};
+	assert.equal(INSTALLS_URL, 'https://telemetry.marmotdata.io/v1/installs');
+	assert.deepEqual(await fetchInstalls(undefined, { fetcher }), { installs: {}, generated_at: null });
+	assert.equal(seen.url, INSTALLS_URL);
+	assert.equal(seen.init.redirect, 'error');
+	assert.ok(seen.init.signal instanceof AbortSignal);
+});
+
+test('anything but a 200 fails', async () => {
+	await assert.rejects(fetchInstalls(INSTALLS_URL, { fetcher: served('{}', { status: 503 }) }), /503/);
+	await assert.rejects(fetchInstalls(INSTALLS_URL, { fetcher: served('{}', { status: 204 }) }), /204/);
+});
+
+test('a body over the size cap fails, declared or not', async () => {
+	await assert.rejects(fetchInstalls(INSTALLS_URL, { fetcher: served('{}', { headers: { 'content-length': '2000' } }), maxBytes: 1000 }), /larger than 1000 bytes/);
+	const big = JSON.stringify({ installs: {}, pad: 'x'.repeat(5000) });
+	await assert.rejects(fetchInstalls(INSTALLS_URL, { fetcher: served(big), maxBytes: 1000 }), /larger than 1000 bytes/);
+});
+
+test('a service that does not answer in time fails', async () => {
+	const fetcher = (url, init) =>
+		new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+	await assert.rejects(fetchInstalls(INSTALLS_URL, { fetcher, timeoutMs: 20 }), { name: 'TimeoutError' });
+});
+
+test('a body that is not JSON fails', async () => {
+	await assert.rejects(fetchInstalls(INSTALLS_URL, { fetcher: served('<html>') }), SyntaxError);
 });
