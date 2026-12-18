@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createClient, RateLimited } from '../lib/http.mjs';
 import { createGitHub } from '../lib/github.mjs';
 import { crawl } from '../lib/crawl.mjs';
-import { MAX_DESCRIPTION, MAX_DISPLAY_NAME, verifyRelease } from '../lib/verify.mjs';
-import { buildCommunity, MAX_FAILING_VERSIONS, summaryOf } from '../lib/community.mjs';
+import { marmotRunner, MAX_DESCRIPTION, MAX_DISPLAY_NAME, verifyCrawl, verifyRelease } from '../lib/verify.mjs';
+import { buildCommunity, MAX_FAILING_VERSIONS, recordPath, summaryOf } from '../lib/community.mjs';
 import { parseModeration } from '../lib/moderation.mjs';
 import { buildIndex } from '../lib/index.mjs';
 
@@ -451,4 +451,37 @@ test('old failing versions are pruned and the crawler does not check them again'
 	const client = createClient({ fetch: fakeFetch(standardRoutes([ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)], { tags })), sleep: async () => {} });
 	const crawledAgain = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration, records: [kept], maxNewReleases: 10 });
 	assert.deepEqual(crawledAgain.repositories[0].releases.map((r) => r.version), ['0.9.0']);
+});
+
+// ---- containment -------------------------------------------------------------------------------
+
+test('a check that throws is left out and the other releases are still checked', async () => {
+	const other = { ...REPO, full_name: 'tern/marmot-plugin-queue', id: 9 };
+	const crawlOut = { repositories: [{ repository: REPO, oci: OCI, releases: [release('0.2.0', '2')] }, { repository: other, oci: 'ghcr.io/tern/marmot-plugin-queue', releases: [release('0.2.0', '2')] }] };
+	const run = async (args) => {
+		if (args.includes(REPO.full_name)) throw new Error('marmot plugins check-release gave no report: killed');
+		return report();
+	};
+	const logs = [];
+	const { verified, checks } = await verifyCrawl({ crawl: crawlOut, records: new Map(), run, maxChecks: 20, maxBinaryBytes: 1, log: (m) => logs.push(m) });
+	assert.equal(checks, 2);
+	assert.deepEqual(verified.map((v) => v.repository_id), [9]);
+	assert.match(logs[0], /^kelp-data\/marmot-plugin-warehouse 0\.2\.0: not checked, .*killed/);
+});
+
+test('a check that runs past its timeout is stopped', async () => {
+	const run = marmotRunner({ bin: 'sleep', timeoutMs: 200 });
+	const started = Date.now();
+	await assert.rejects(run(['5']), /gave no report/);
+	assert.ok(Date.now() - started < 3000);
+});
+
+test('a namespace or name that is not safe in a path is never written', async () => {
+	const first = await listed();
+	const bad = { ...first.records[0], namespace: '../../static', repository: { ...first.records[0].repository, id: 77 } };
+	const out = buildCommunity({ records: [first.records[0], bad], moderation: emptyModeration, now });
+	assert.deepEqual(out.records.map((r) => r.namespace), ['kelp-data']);
+	assert.equal(out.unsafe.length, 1);
+	assert.throws(() => recordPath({ namespace: 'a/b', name: 'x1' }), /refusing to build a path/);
+	assert.throws(() => recordPath({ namespace: 'kelp', name: '..' }), /refusing to build a path/);
 });

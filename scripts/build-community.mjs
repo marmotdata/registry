@@ -13,7 +13,7 @@
 
 import { readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { buildCommunity } from './lib/community.mjs';
 import { parseModeration } from './lib/moderation.mjs';
 import { readJSON, readRecords, remove, writeJSON, writeText } from './lib/files.mjs';
@@ -30,23 +30,32 @@ const result = buildCommunity({
 	installs: readJSON(resolve(recordsDir, 'installs.json'), { plugins: {} }).plugins ?? {}
 });
 
+/** dir/<namespace>/<name><ext>, refusing anything that would land outside dir/<namespace>/. */
+function inside(dir, path, ext) {
+	if (!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{1,38}$/.test(path)) throw new Error(`refusing to write ${JSON.stringify(path).slice(0, 100)}`);
+	const target = resolve(dir, `${path}${ext}`);
+	if (!target.startsWith(dir + sep)) throw new Error(`refusing to write outside ${dir}`);
+	return target;
+}
+
 if (fromCrawl) {
 	for (const path of result.removed) {
-		remove(resolve(recordsDir, `${path}.json`));
-		remove(resolve(recordsDir, `${path}.md`));
+		remove(inside(recordsDir, path, '.json'));
+		remove(inside(recordsDir, path, '.md'));
 	}
-	for (const record of result.records) writeJSON(resolve(recordsDir, `${record.namespace}/${record.name}.json`), record);
-	for (const [path, text] of result.readmes) writeText(resolve(recordsDir, `${path}.md`), text);
+	for (const record of result.records) writeJSON(inside(recordsDir, `${record.namespace}/${record.name}`, '.json'), record);
+	for (const [path, text] of result.readmes) writeText(inside(recordsDir, path, '.md'), text);
 }
 
 const out = resolve(root, 'static');
 rmSync(resolve(out, 'community'), { recursive: true, force: true });
 rmSync(resolve(out, 'status'), { recursive: true, force: true });
 writeJSON(resolve(out, 'community.json'), result.listing);
-for (const [id, entry] of result.entries) writeJSON(resolve(out, 'community', `${id}.json`), entry);
-for (const [id, status] of result.statuses) writeJSON(resolve(out, 'status', `${id}.json`), status);
+for (const [id, entry] of result.entries) writeJSON(inside(resolve(out, 'community'), id, '.json'), entry);
+for (const [id, status] of result.statuses) writeJSON(inside(resolve(out, 'status'), id, '.json'), status);
 writeJSON(resolve(out, 'status', 'repositories.json'), result.repositories);
 
+for (const r of result.unsafe) console.log(`${r}: its owner or plugin name cannot be a file path; left as it was`);
 for (const c of result.clashes) console.log(`${c.repository} also names ${c.path}, which ${c.held_by} holds; left as it was`);
 
 const states = {};

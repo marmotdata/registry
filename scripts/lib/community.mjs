@@ -19,8 +19,16 @@ const passed = (v) => v.checks && ['manifest', 'signature', 'permissions'].every
 const isPending = (v) => v.checks?.manifest === 'pending';
 const line = (p) => `${p.code}: ${p.message} ${p.fix}`;
 
-/** The path a plugin's files live at, community/<namespace>/<name>. */
-export const recordPath = (r) => `${r.namespace}/${r.name}`;
+const NAMESPACE_RE = /^[a-z0-9][a-z0-9-]{0,38}$/;
+
+/** Whether a record's namespace and name are safe to build a file path from: a GitHub login in lower case and a plugin name. */
+export const hasSafePath = (r) => typeof r?.namespace === 'string' && typeof r?.name === 'string' && NAMESPACE_RE.test(r.namespace) && NAME_RE.test(r.name);
+
+/** The path a plugin's files live at, community/<namespace>/<name>. Throws for a namespace or name that is not safe in a path. */
+export function recordPath(r) {
+	if (!hasSafePath(r)) throw new Error(`refusing to build a path from ${JSON.stringify(r?.namespace)?.slice(0, 50)}/${JSON.stringify(r?.name)?.slice(0, 50)}`);
+	return `${r.namespace}/${r.name}`;
+}
 
 function problem(code, check, message, fix) {
 	return { code, check, message, fix };
@@ -34,6 +42,8 @@ function problem(code, check, message, fix) {
  * verify-community.mjs; both may be absent, as on a site build.
  */
 export function buildCommunity({ records = [], crawl = null, verified = [], moderation, installs = {}, now = new Date() }) {
+	const unsafe = records.filter((r) => !hasSafePath(r)).map((r) => r.repository?.full_name ?? null);
+	records = records.filter(hasSafePath);
 	const byRepo = new Map(records.map((r) => [r.repository.id, structuredClone(r)]));
 	const originalPaths = new Map(records.map((r) => [r.repository.id, recordPath(r)]));
 	const readmes = new Map();
@@ -72,6 +82,14 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 		record.publisher = { login: repo.owner, url: `https://github.com/${repo.owner}` };
 		record.identity.source_repository = repo.full_name;
 		record.last_checked = nowISO;
+		if (!hasSafePath(record)) {
+			// An owner login that cannot be a path segment; the record is left as it was committed.
+			unsafe.push(repo.full_name);
+			const original = records.find((r) => r.repository.id === repo.id);
+			if (original) byRepo.set(repo.id, structuredClone(original));
+			else byRepo.delete(repo.id);
+			continue;
+		}
 		for (const result of results) mergeRelease(record, result, nowISO);
 		// The README shown is the one at a release that passed in this run, never at an unchecked tag;
 		// it is written again only when its text changes.
@@ -133,7 +151,7 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 	const readmesByPath = new Map([...readmes].filter(([id]) => outRecords.some((r) => r.repository.id === id)).map(([id, text]) => [recordPath(byRepo.get(id)), text]));
 	const repositories = Object.fromEntries(outRecords.filter((r) => r.repository.full_name).map((r) => [r.repository.full_name.toLowerCase(), recordPath(r)]));
 	const clashed = clashes.map(({ repository, path, held_by }) => ({ repository, path, held_by }));
-	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)].filter((p) => !outRecords.some((r) => recordPath(r) === p)), clashes: clashed };
+	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)].filter((p) => !outRecords.some((r) => recordPath(r) === p)), clashes: clashed, unsafe };
 }
 
 /**

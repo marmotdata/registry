@@ -24,9 +24,14 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # At most COMMUNITY_MAX_CHECKS checks of COMMUNITY_CHECK_TIMEOUT_SECONDS each (30 minutes), plus
+    # setup and the crawl.
+    timeout-minutes: 45
     permissions:
       contents: read
+    env:
+      COMMUNITY_MAX_CHECKS: "20"
+      COMMUNITY_CHECK_TIMEOUT_SECONDS: "90"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,10 +39,12 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
+      # This job reads what community repositories publish, so it never restores or saves the pnpm
+      # cache the jobs that sign and publish use.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+          cache: ''
 
       - run: pnpm install --frozen-lockfile
 

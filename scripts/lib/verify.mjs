@@ -28,7 +28,7 @@ export function capText(value, max) {
 }
 
 /** Runs the marmot CLI and returns its JSON report; exit code 6 (a check failed) still has one. */
-export function marmotRunner({ bin = 'marmot', extraArgs = [], timeoutMs = 300_000 } = {}) {
+export function marmotRunner({ bin = 'marmot', extraArgs = [], timeoutMs = 90_000 } = {}) {
 	return (args) =>
 		new Promise((resolve, reject) => {
 			execFile(bin, [...args, ...extraArgs], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -109,6 +109,38 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+}
+
+/**
+ * Checks up to maxChecks of the crawled releases, each repository's oldest first, so the first
+ * release fixes the signing workflow the later ones are held to. records maps a repository ID to
+ * its committed record. A release whose check throws is logged and left out, so it is checked
+ * again on a later run, and the others go on. Returns { verified, checks }.
+ */
+export async function verifyCrawl({ crawl, records, run, maxChecks, maxBinaryBytes, log = () => {} }) {
+	const verified = [];
+	let checks = 0;
+	for (const repo of crawl.repositories) {
+		const record = records.get(repo.repository.id);
+		let workflow = record?.identity?.signer_workflow ?? null;
+		for (const release of [...repo.releases].reverse()) {
+			if (checks >= maxChecks) break;
+			checks++;
+			const attempts = record?.versions?.find((v) => v.version === release.version)?.attempts ?? 0;
+			let result;
+			try {
+				result = await verifyRelease({ run, repo: repo.repository, oci: repo.oci, release, workflow, maxBinaryBytes, attempts });
+			} catch (err) {
+				log(`${repo.repository.full_name} ${release.version}: not checked, ${String(err.message).slice(0, 300)}`);
+				continue;
+			}
+			workflow ??= result.workflow && result.checks.signature === 'pass' ? result.workflow : null;
+			verified.push({ repository_id: repo.repository.id, result });
+			const state = result.checks.manifest === 'pending' ? 'pending' : result.problems.length ? `failed: ${result.problems.map((p) => p.code).join(', ')}` : 'passed';
+			log(`${repo.repository.full_name} ${release.version}: ${state}`);
+		}
+	}
+	return { verified, checks };
 }
 
 function pending(base, attempts, message) {

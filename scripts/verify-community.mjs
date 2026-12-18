@@ -5,17 +5,19 @@
 //
 // Usage:
 //   node scripts/verify-community.mjs
-//   MARMOT_BIN=./marmot COMMUNITY_MAX_CHECKS=20 node scripts/verify-community.mjs
+//   MARMOT_BIN=./marmot COMMUNITY_MAX_CHECKS=20 COMMUNITY_CHECK_TIMEOUT_SECONDS=90 node scripts/verify-community.mjs
 //   MARMOT_CHECK_ARGS="--trusted-root root.json" node scripts/verify-community.mjs   # a private Sigstore, for tests
 
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { marmotRunner, verifyRelease } from './lib/verify.mjs';
+import { marmotRunner, verifyCrawl } from './lib/verify.mjs';
 import { readJSON, readRecords, writeJSON } from './lib/files.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
+// The check job's timeout allows for maxChecks checks of checkTimeoutSeconds each.
 const maxChecks = Number(env.COMMUNITY_MAX_CHECKS ?? 20);
+const checkTimeoutSeconds = Number(env.COMMUNITY_CHECK_TIMEOUT_SECONDS ?? 90);
 // Far above any plugin seen and far below what would fill a runner's disk.
 const maxBinaryBytes = Number(env.COMMUNITY_MAX_BINARY_BYTES ?? 256 * 1024 * 1024);
 
@@ -25,24 +27,8 @@ if (!crawl) {
 	process.exit(1);
 }
 const records = new Map(readRecords(resolve(root, 'community')).map((r) => [r.repository.id, r]));
-const run = marmotRunner({ bin: env.MARMOT_BIN || 'marmot', extraArgs: (env.MARMOT_CHECK_ARGS ?? '').split(/\s+/).filter(Boolean) });
+const run = marmotRunner({ bin: env.MARMOT_BIN || 'marmot', extraArgs: (env.MARMOT_CHECK_ARGS ?? '').split(/\s+/).filter(Boolean), timeoutMs: checkTimeoutSeconds * 1000 });
 
-const verified = [];
-let checks = 0;
-for (const repo of crawl.repositories) {
-	const record = records.get(repo.repository.id);
-	let workflow = record?.identity?.signer_workflow ?? null;
-	// Oldest first, so the first release fixes the signing workflow the later ones are held to.
-	for (const release of [...repo.releases].reverse()) {
-		if (checks >= maxChecks) break;
-		checks++;
-		const attempts = record?.versions?.find((v) => v.version === release.version)?.attempts ?? 0;
-		const result = await verifyRelease({ run, repo: repo.repository, oci: repo.oci, release, workflow, maxBinaryBytes, attempts });
-		workflow ??= result.workflow && result.checks.signature === 'pass' ? result.workflow : null;
-		verified.push({ repository_id: repo.repository.id, result });
-		const state = result.checks.manifest === 'pending' ? 'pending' : result.problems.length ? `failed: ${result.problems.map((p) => p.code).join(', ')}` : 'passed';
-		console.log(`${repo.repository.full_name} ${release.version}: ${state}`);
-	}
-}
+const { verified, checks } = await verifyCrawl({ crawl, records, run, maxChecks, maxBinaryBytes, log: (m) => console.log(m) });
 writeJSON(resolve(root, 'build', 'community', 'verified.json'), verified);
 console.log(`Checked ${checks} release${checks === 1 ? '' : 's'}${checks >= maxChecks ? ' (the limit for one run; the rest wait for the next)' : ''}`);
