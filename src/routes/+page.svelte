@@ -6,22 +6,30 @@
 	import { setProps } from '$lib/props';
 	import { CATEGORIES, categoryInfo, categoryOf, sortFeatures } from '$lib/taxonomy';
 	import { SITE_URL } from '$lib/site';
-	import type { Plugin } from '$lib/types';
+	import { toListing, type ListedPlugin } from '$lib/community';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	type Tier = 'official' | 'community';
-	type Sort = 'name' | 'category';
+	type Sort = 'name' | 'category' | 'rank';
 
 	let query = $state('');
 	let selectedTiers = $state<Tier[]>([]);
 	let selectedCategories = $state<string[]>([]);
 	let selectedFeatures = $state<string[]>([]);
-	let sort = $state<Sort>('name');
+	/** The sort the reader picked; null until they pick one. */
+	let chosenSort = $state<Sort | null>(null);
 	let filtersOpen = $state(false);
 
-	function tierOf(p: Plugin): Tier {
+	// Community plugins share the grid, so every facet, the search and the sort cover them too.
+	const plugins = $derived<ListedPlugin[]>([...data.plugins, ...data.communityPlugins.map(toListing)]);
+
+	// Showing only community plugins, the registry's rank orders them unless the reader picked a sort.
+	const communityOnly = $derived(selectedTiers.length === 1 && selectedTiers[0] === 'community');
+	const sort = $derived<Sort>(chosenSort ?? (communityOnly ? 'rank' : 'name'));
+
+	function tierOf(p: ListedPlugin): Tier {
 		return p.official ? 'official' : 'community';
 	}
 
@@ -33,13 +41,13 @@
 	}
 
 	const categoryCounts = $derived(
-		countBy(data.plugins.map((p) => categoryOf(p)?.id).filter((c): c is string => !!c))
+		countBy(plugins.map((p) => categoryOf(p)?.id).filter((c): c is string => !!c))
 	);
 	// Curated order from taxonomy.ts; groups with nothing in them stay hidden.
 	const categories = $derived(CATEGORIES.filter((c) => (categoryCounts.get(c.id) ?? 0) > 0));
-	const featureCounts = $derived(countBy(data.plugins.flatMap((p) => p.features)));
+	const featureCounts = $derived(countBy(plugins.flatMap((p) => p.features)));
 	const features = $derived(sortFeatures([...featureCounts.keys()]));
-	const tierCounts = $derived(countBy(data.plugins.map(tierOf)));
+	const tierCounts = $derived(countBy(plugins.map(tierOf)));
 
 	const categoryOptions = $derived(
 		categories.map((c) => ({ value: c.id, label: c.label, icon: c.icon, count: categoryCounts.get(c.id) }))
@@ -57,7 +65,7 @@
 	// ---- Filtering -----------------------------------------------------------
 	const filtered = $derived.by(() => {
 		const q = query.trim().toLowerCase();
-		const list = data.plugins.filter((p) => {
+		const list = plugins.filter((p) => {
 			const cat = categoryOf(p);
 			if (selectedTiers.length > 0 && !selectedTiers.includes(tierOf(p))) return false;
 			if (selectedCategories.length > 0 && (!cat || !selectedCategories.includes(cat.id)))
@@ -69,6 +77,7 @@
 			return (
 				p.name.toLowerCase().includes(q) ||
 				p.display_name.toLowerCase().includes(q) ||
+				(!!p.community && p.namespace.toLowerCase().includes(q)) ||
 				p.description.toLowerCase().includes(q) ||
 				catLabel.includes(q) ||
 				(p.category?.toLowerCase().includes(q) ?? false) ||
@@ -77,11 +86,15 @@
 		});
 		if (sort === 'category') {
 			// Curated group order from taxonomy.ts, then by name inside a group.
-			const rank = (p: Plugin) => {
+			const rank = (p: ListedPlugin) => {
 				const i = CATEGORIES.findIndex((c) => c.id === categoryOf(p)?.id);
 				return i === -1 ? CATEGORIES.length : i;
 			};
 			return list.sort((a, b) => rank(a) - rank(b) || a.display_name.localeCompare(b.display_name));
+		}
+		if (sort === 'rank') {
+			const score = (p: ListedPlugin) => p.community?.rank ?? Number.NEGATIVE_INFINITY;
+			return list.sort((a, b) => score(b) - score(a) || a.display_name.localeCompare(b.display_name));
 		}
 		return list.sort((a, b) => a.display_name.localeCompare(b.display_name));
 	});
@@ -119,7 +132,7 @@
 		selectedFeatures = sp.getAll('feature');
 		selectedTiers = sp.getAll('tier').filter((t): t is Tier => t === 'official' || t === 'community');
 		const s = sp.get('sort');
-		if (s === 'name' || s === 'category') sort = s;
+		if (s === 'name' || s === 'category' || s === 'rank') chosenSort = s;
 		hydrated = true;
 	});
 
@@ -130,7 +143,7 @@
 		for (const c of selectedCategories) sp.append('category', c);
 		for (const f of selectedFeatures) sp.append('feature', f);
 		for (const t of selectedTiers) sp.append('tier', t);
-		if (sort !== 'name') sp.set('sort', sort);
+		if (chosenSort) sp.set('sort', chosenSort);
 		if (!hydrated) return;
 		const qs = sp.toString();
 		const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
@@ -255,10 +268,11 @@
 				label="Sort by"
 				hide-label
 				value={sort}
-				onchange={(e: Event) => (sort = (e.currentTarget as HTMLInputElement).value as Sort)}
+				onchange={(e: Event) => (chosenSort = (e.currentTarget as HTMLInputElement).value as Sort)}
 			>
 				<mm-option value="name">Sort by name</mm-option>
 				<mm-option value="category">Sort by category</mm-option>
+				{#if communityOnly || sort === 'rank'}<mm-option value="rank">Sort by rank</mm-option>{/if}
 			</mm-select>
 		</div>
 
@@ -268,7 +282,7 @@
 			</mm-empty-state>
 		{:else if filtered.length > 0}
 			<div class="grid">
-				{#each filtered as plugin (plugin.namespace + '/' + plugin.name)}
+				{#each filtered as plugin ((plugin.community ? 'community:' : '') + plugin.namespace + '/' + plugin.name)}
 					<PluginCard {plugin} />
 				{/each}
 			</div>

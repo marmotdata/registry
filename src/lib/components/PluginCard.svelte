@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { base } from '$app/paths';
-	import type { Plugin } from '$lib/types';
+	import { communityPath, type ListedPlugin } from '$lib/community';
 	import { categoryOf, sortFeatures, statusInfo } from '$lib/taxonomy';
 	import PluginIcon from './PluginIcon.svelte';
 
 	interface Props {
-		plugin: Plugin;
+		plugin: ListedPlugin;
 	}
 
 	let { plugin }: Props = $props();
@@ -13,9 +13,12 @@
 	// Nearly every plugin emits assets, so the card leaves that capability out.
 	let features = $derived(sortFeatures(plugin.features.filter((f) => f !== 'Assets')));
 	let status = $derived(plugin.status ? statusInfo(plugin.status) : null);
+	let href = $derived(
+		plugin.community ? `${base}${communityPath(plugin)}` : `${base}/${plugin.namespace}/${plugin.name}`
+	);
 </script>
 
-<a href="{base}/{plugin.namespace}/{plugin.name}" class="card">
+<a {href} class="card">
 	<div class="head">
 		<PluginIcon iconName={plugin.icon} size={32} />
 		<div class="title">
@@ -36,6 +39,11 @@
 	<p class="description">{plugin.description}</p>
 
 	<div class="tags">
+		{#if plugin.community}
+			<span class="mm-tag" title="Published by its author and checked by the registry"
+				><mm-icon name="groups" size={14}></mm-icon>Community</span
+			>
+		{/if}
 		{#if category}<span class="mm-tag"><mm-icon name={category.icon} size={14}></mm-icon>{category.label}</span>{/if}
 		{#each features as f (f.name)}
 			<span class="mm-tag"><mm-icon name={f.icon} size={14}></mm-icon>{f.name}</span>

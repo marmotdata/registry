@@ -7,6 +7,7 @@ import '@marmotdata/elements/callout.js';
 import '@marmotdata/elements/code-sample.js';
 import '@marmotdata/elements/copy-button.js';
 import '@marmotdata/elements/description-list.js';
+import '@marmotdata/elements/disclosure.js';
 import '@marmotdata/elements/empty-state.js';
 import '@marmotdata/elements/facet-sidebar.js';
 import '@marmotdata/elements/list.js';

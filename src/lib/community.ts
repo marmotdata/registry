@@ -1,0 +1,59 @@
+// Helpers shared by the registry listing, the community plugin page and the status page.
+
+import type { CommunityPlugin, Plugin } from '$lib/types';
+
+/** A plugin as the listing shows it. Community entries keep their source record. */
+export type ListedPlugin = Plugin & { community?: CommunityPlugin };
+
+export const REPORT_REPO = 'https://github.com/marmotdata/registry';
+
+/** Plugin ids as the status page accepts them: owner/name, lower case. */
+export const PLUGIN_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+
+/** Fits a community plugin into the listing's shape so search, facets and sort treat it like any other. */
+export function toListing(c: CommunityPlugin): ListedPlugin {
+	return {
+		namespace: c.namespace,
+		name: c.name,
+		display_name: c.display_name,
+		description: c.description,
+		icon: c.icon,
+		category: c.category,
+		status: null,
+		features: [],
+		official: false,
+		source: c.repository?.url ?? null,
+		latest_version: c.latest_version,
+		versions: [],
+		advisories: [],
+		community: c
+	};
+}
+
+export function communityPath(c: { namespace: string; name: string }): string {
+	return `/community/${c.namespace}/${c.name}`;
+}
+
+/** The status page for a plugin. A directory index, so it sits beside the status JSON files. */
+export function statusPath(id: string): string {
+	return `/status/?plugin=${encodeURIComponent(id)}`;
+}
+
+export function reportUrl(id: string): string {
+	const title = encodeURIComponent(`Report: ${id}`);
+	return `${REPORT_REPO}/issues/new?template=report-plugin.yml&title=${title}&plugin=${encodeURIComponent(id)}`;
+}
+
+/** sha256:abcdef0123… shortened to the algorithm and twelve hex digits. */
+export function shortDigest(digest: string): string {
+	const [algo, hex] = digest.includes(':') ? digest.split(':', 2) : ['', digest];
+	const short = hex.length > 12 ? `${hex.slice(0, 12)}…` : hex;
+	return algo ? `${algo}:${short}` : short;
+}
+
+export function formatDate(iso: string | null | undefined): string {
+	if (!iso) return 'Unknown';
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return iso;
+	return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}

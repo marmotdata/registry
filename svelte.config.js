@@ -24,6 +24,26 @@ const config = {
 			precompress: false,
 			strict: true
 		}),
+		// A strict Content-Security-Policy, emitted as a meta tag in every prerendered page because
+		// GitHub Pages cannot send headers. Hash mode covers SvelteKit's own inline bootstrap script.
+		// The pre-paint theme script is static/theme.js, so it needs no hash. Inline style attributes
+		// are used throughout, hence 'unsafe-inline' for styles; SvelteKit adds no style hashes then.
+		// Community READMEs show images from any https host. Fonts are bundled, so only 'self'.
+		csp: {
+			mode: 'hash',
+			directives: {
+				'default-src': ['self'],
+				'script-src': ['self'],
+				'style-src': ['self', 'unsafe-inline'],
+				'img-src': ['self', 'data:', 'https:'],
+				'font-src': ['self'],
+				'connect-src': ['self'],
+				'object-src': ['none'],
+				'base-uri': ['self'],
+				'form-action': ['self'],
+				'frame-src': ['none']
+			}
+		},
 		paths: {
 			base: /** @type {'' | `/${string}`} */ (process.env.BASE_PATH ?? '')
 		},
@@ -35,6 +55,12 @@ const config = {
 					console.warn(`Skipping broken link: ${path} (from ${referrer})`);
 					return;
 				}
+				throw new Error(message);
+			},
+			// The community plugin page has no entries until the registry lists a community plugin.
+			// Every other prerenderable route must still be reached.
+			handleUnseenRoutes: ({ routes, message }) => {
+				if (routes.every((id) => id === '/community/[namespace]/[name]')) return;
 				throw new Error(message);
 			},
 			// The same upstream docs link to headings their later versions renamed. A stale anchor

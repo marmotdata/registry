@@ -126,3 +126,114 @@ export interface PluginMeta {
 	config_spec: ConfigField[];
 	asset_schemas?: AssetSchema[];
 }
+
+// Community plugins, written to static/community.json and static/status/ by the build scripts.
+
+export type CheckResult = 'pass' | 'fail' | 'skipped';
+
+export interface CommunityChecks {
+	manifest: CheckResult;
+	signature: CheckResult;
+	permissions: CheckResult;
+}
+
+export interface NetworkPermission {
+	host?: string;
+	port?: number;
+	from_config?: string;
+	port_from_config?: string | boolean;
+	default_port?: number;
+}
+
+export interface FilePermission {
+	from_config: string;
+	access: 'read' | 'read_write' | string;
+}
+
+export interface SignInPermission {
+	type: 'oauth2' | 'github' | 'aws' | string;
+	authorize_url?: string;
+	token_url?: string;
+	scopes?: string[];
+	token_field?: string;
+	[key: string]: unknown;
+}
+
+export interface CommunityPermissions {
+	network?: NetworkPermission[];
+	files?: FilePermission[];
+	capabilities?: string[];
+	sign_in?: SignInPermission[];
+}
+
+export interface CommunityVersion {
+	version: string;
+	digest: string;
+	released: string | null;
+	/** Semver constraint on the Marmot releases this version works with; null means every release. */
+	marmot_version: string | null;
+	permissions: CommunityPermissions;
+	checks: CommunityChecks;
+}
+
+export interface StatusMessage {
+	code: string;
+	message: string;
+	fix?: string | null;
+	check?: string;
+}
+
+export interface CommunityPlugin {
+	namespace: string;
+	name: string;
+	display_name: string;
+	description: string;
+	category: string | null;
+	icon: string;
+	tier: 'community';
+	repository: {
+		url: string;
+		full_name: string;
+		id: number;
+		owner_id: number;
+		stars: number | null;
+	};
+	publisher: { login: string; url: string };
+	oci: string;
+	identity: { issuer: string; signer_workflow: string; source_repository: string };
+	/** Oldest first. */
+	versions: CommunityVersion[];
+	latest_version: string;
+	rank: number;
+	/** A bucket such as "10+" or "1k+"; null until install counts exist. */
+	installs: string | null;
+	first_listed: string | null;
+	status: {
+		state: 'listed';
+		problems: StatusMessage[];
+		warnings: StatusMessage[];
+		new_publisher: boolean;
+	};
+}
+
+export type PluginState = 'listed' | 'failing' | 'delisted' | 'pending';
+
+export interface PluginStatusRelease {
+	version: string;
+	digest: string;
+	state: 'listed' | 'failing' | 'yanked' | 'pending';
+	checks: CommunityChecks;
+	problems: StatusMessage[];
+	warnings: StatusMessage[];
+}
+
+export interface PluginStatus {
+	id: string;
+	state: PluginState;
+	checked: string | null;
+	repository: string;
+	new_publisher: boolean;
+	reason: string | null;
+	/** Newest first. */
+	releases: PluginStatusRelease[];
+}
