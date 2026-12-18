@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { base } from '$app/paths';
-	import { communityPath, publishedBy, type ListedPlugin } from '$lib/community';
+	import { activeInstalls, communityPath, publishedBy, type ListedPlugin } from '$lib/community';
 	import { categoryOf, sortFeatures, statusInfo } from '$lib/taxonomy';
 	import PluginIcon from './PluginIcon.svelte';
 
@@ -13,6 +13,7 @@
 	// Nearly every plugin emits assets, so the card leaves that capability out.
 	let features = $derived(sortFeatures(plugin.features.filter((f) => f !== 'Assets')));
 	let status = $derived(plugin.status ? statusInfo(plugin.status) : null);
+	let installs = $derived(activeInstalls(plugin.community?.installs));
 	let href = $derived(
 		plugin.community ? `${base}${communityPath(plugin)}` : `${base}/${plugin.namespace}/${plugin.name}`
 	);
@@ -47,6 +48,9 @@
 				><mm-icon name="groups" size={14}></mm-icon>Community</span
 			>
 		{/if}
+		{#if installs}<span class="mm-tag" data-testid="active-installs"
+				><mm-icon name="download" size={14}></mm-icon>{installs}</span
+			>{/if}
 		{#if category}<span class="mm-tag"><mm-icon name={category.icon} size={14}></mm-icon>{category.label}</span>{/if}
 		{#each features as f (f.name)}
 			<span class="mm-tag"><mm-icon name={f.icon} size={14}></mm-icon>{f.name}</span>

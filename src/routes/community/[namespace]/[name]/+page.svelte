@@ -218,7 +218,7 @@
 			<div class="mm-panel__body">
 				<mm-description-list>
 					<mm-description term="Maintainer">Community</mm-description>
-					<mm-description term="Active installs">{plugin.installs ?? 'Not counted yet'}</mm-description>
+					<mm-description term="Active installs">{plugin.installs ?? 'Fewer than 10 counted'}</mm-description>
 					{#if category}
 						<mm-description term="Category">
 							<mm-link quiet href="{base}/?category={category.id}">{category.label}</mm-link>

@@ -1,7 +1,7 @@
 // Table test for the third-party notice. Run with: node --test src/lib/community.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMMUNITY_NOTICE, publishedBy } from './community.ts';
+import { COMMUNITY_NOTICE, activeInstalls, publishedBy } from './community.ts';
 
 test('the notice says who publishes community plugins and who answers for them', () => {
 	assert.equal(
@@ -12,4 +12,11 @@ test('the notice says who publishes community plugins and who answers for them',
 
 test('a card names its publisher', () => {
 	assert.equal(publishedBy('kelp-data'), 'Published by kelp-data, not the Marmot project.');
+});
+
+test('a card shows the install bucket only when there is one', () => {
+	assert.equal(activeInstalls('100+'), '100+ active installs');
+	assert.equal(activeInstalls('1k+'), '1k+ active installs');
+	assert.equal(activeInstalls(null), null);
+	assert.equal(activeInstalls(undefined), null);
 });
