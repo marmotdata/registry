@@ -1,0 +1,31 @@
+# Statements the Marmot project makes against community plugins, edited by hand. build-index.mjs
+# signs them into the plugin index as community_blocks, which every running Marmot acts on, and
+# build-community.mjs applies them to the registry listing. They can only withdraw trust: nothing
+# here can list a plugin or vouch for a version.
+#
+# publishers:                       # blocked by numeric GitHub owner ID, which survives renames
+#   - owner_id: 4411                # gh api users/<login> --jq .id
+#     reason: One sentence on why, without exploit detail.
+#
+# plugins:
+#   kelp-data/snowflake:            # <owner>/<name> in lower case
+#     repository_id: 812345         # optional: applies only to this repository
+#     delisted: true                # hidden from the listing; installed copies keep running
+#     reason: No longer maintained. # required when delisted
+#     yanked:
+#       - version: 0.2.0
+#         digest: sha256:...        # required with block
+#         block: true               # disables installed copies of this digest everywhere
+#         reason: One sentence on why.
+#     advisories:                   # notify only; never disables
+#       - id: MPA-2026-101
+#         severity: high            # low, moderate, high or critical
+#         affected: "<0.2.1"
+#         fixed: 0.2.1
+#         summary: One sentence on what is affected, without exploit detail.
+#         url: https://github.com/<owner>/<repo>/security/advisories/...
+#         published: 2026-12-01T00:00:00Z
+
+publishers: []
+
+plugins: {}

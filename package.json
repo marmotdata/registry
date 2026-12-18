@@ -13,7 +13,8 @@
 		"start": "pnpm dev",
 		"build": "pnpm prebuild:data && vite build",
 		"preview": "vite preview",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "node --test scripts/test/*.test.mjs"
 	},
 	"devDependencies": {
 		"@marmotdata/svelte": "^0.1.8",
