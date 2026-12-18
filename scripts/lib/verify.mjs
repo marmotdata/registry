@@ -1,0 +1,114 @@
+// Checks each crawled release with `marmot plugins check --json`, the verifier Marmot itself uses:
+// the manifest, the Sigstore signature and identity, and the permissions each binary embeds. It
+// never runs a plugin binary.
+
+import { execFile } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { load } from 'js-yaml';
+
+const FULL_NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const OCI_RE = /^[a-z0-9.-]+(?::[0-9]{1,5})?\/[a-z0-9._/-]+$/;
+const DIGEST_RE = /^sha256:[a-f0-9]{64}$/;
+const WORKFLOW_RE = /^\.github\/workflows\/[A-Za-z0-9._-]+\.ya?ml$/;
+
+/** How many runs a release whose image cannot be read stays pending before it is marked failing. */
+export const MAX_ATTEMPTS = 5;
+
+/** Runs the marmot CLI and returns its JSON report; exit code 6 (a check failed) still has one. */
+export function marmotRunner({ bin = 'marmot', extraArgs = [], timeoutMs = 300_000 } = {}) {
+	return (args) =>
+		new Promise((resolve, reject) => {
+			execFile(bin, [...args, ...extraArgs], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+				try {
+					resolve(JSON.parse(stdout));
+				} catch {
+					reject(new Error(`marmot plugins check gave no report: ${err?.message ?? ''} ${String(stderr).slice(0, 500)}`));
+				}
+			});
+		});
+}
+
+function problem(code, check, message, fix) {
+	return { code, check, message, fix };
+}
+
+/**
+ * Checks one release. repo is the crawled repository, release the crawled release, workflow the
+ * workflow file earlier releases were signed by (empty for a first release).
+ */
+export async function verifyRelease({ run, repo, oci, release, workflow, maxBinaryBytes, attempts = 0 }) {
+	const base = { version: release.version, digest: release.digest ?? null, attempts: 0 };
+	if (!FULL_NAME_RE.test(repo.full_name) || !OCI_RE.test(oci) || (workflow && !WORKFLOW_RE.test(workflow))) {
+		throw new Error(`refusing to check ${repo.full_name}: unexpected repository, image or workflow name`);
+	}
+	if (release.manifest === null) {
+		return {
+			...base,
+			checks: { manifest: 'fail', signature: 'skipped', permissions: 'skipped' },
+			problems: [problem('manifest-missing', 'manifest', `The repository has no marmot-plugin.yaml at ${release.tag}.`, 'Add marmot-plugin.yaml beside main.go, as the plugin template does, and release a new version.')],
+			warnings: []
+		};
+	}
+	if (!release.digest || !DIGEST_RE.test(release.digest)) {
+		return pending(base, attempts, `There is no image ${oci}:${release.tag} that can be pulled without signing in.`);
+	}
+
+	const dir = mkdtempSync(join(tmpdir(), 'marmot-registry-'));
+	try {
+		const manifestPath = join(dir, 'marmot-plugin.yaml');
+		writeFileSync(manifestPath, release.manifest);
+		const args = ['plugins', 'check', `${oci}@${release.digest}`, '--repo', repo.full_name, '--owner-id', String(repo.owner_id), '--repository-id', String(repo.id), '--manifest', manifestPath, '--max-binary-bytes', String(maxBinaryBytes), '--json'];
+		if (workflow) args.push('--workflow', workflow);
+		const report = await run(args);
+		const problems = [...(report.problems ?? [])];
+		const checks = { manifest: 'skipped', signature: 'skipped', permissions: 'skipped', ...(report.checks ?? {}) };
+		if (problems.length && problems.every((p) => p.code === 'image-unavailable')) {
+			return pending(base, attempts, problems[0].message);
+		}
+		if (report.version && report.version !== release.version) {
+			problems.push(problem('version-tag', 'manifest', `The tag ${release.tag} holds an image that says it is version ${report.version}.`, 'Release each version from its own tag, v<version>, with the plugin release action.'));
+			checks.manifest = 'fail';
+		}
+		let manifest = {};
+		try {
+			manifest = load(report.manifest ?? release.manifest) ?? {};
+		} catch {
+			// The check has already said what is wrong with it.
+		}
+		const short = (v) => (typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : null);
+		return {
+			...base,
+			digest: report.digest ?? release.digest,
+			category: short(manifest.category),
+			icon: short(manifest.icon),
+			name: report.name ?? null,
+			display_name: report.display_name ?? null,
+			description: report.description ?? null,
+			marmot_version: report.marmot_version ?? null,
+			manifest: report.manifest ?? release.manifest,
+			permissions: report.permissions ?? null,
+			workflow: report.signature?.workflow ?? null,
+			platforms: (report.platforms ?? []).map((p) => `${p.os}/${p.architecture}`),
+			checks,
+			problems,
+			warnings: report.warnings ?? []
+		};
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+function pending(base, attempts, message) {
+	const n = attempts + 1;
+	if (n >= MAX_ATTEMPTS) {
+		return {
+			...base,
+			checks: { manifest: 'fail', signature: 'skipped', permissions: 'skipped' },
+			problems: [problem('image-unavailable', 'manifest', message, 'Push the release with the plugin release action and make the package public; the registry checks again when a new version is tagged.')],
+			warnings: []
+		};
+	}
+	return { ...base, attempts: n, checks: { manifest: 'pending', signature: 'pending', permissions: 'pending' }, problems: [], warnings: [], pending_reason: message };
+}

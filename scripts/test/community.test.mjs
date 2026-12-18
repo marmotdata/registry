@@ -1,0 +1,321 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createClient, RateLimited } from '../lib/http.mjs';
+import { createGitHub } from '../lib/github.mjs';
+import { crawl } from '../lib/crawl.mjs';
+import { verifyRelease } from '../lib/verify.mjs';
+import { buildCommunity } from '../lib/community.mjs';
+import { parseModeration } from '../lib/moderation.mjs';
+import { buildIndex } from '../lib/index.mjs';
+
+const MANIFEST = 'schema_version: 1\nname: warehouse\ndisplay_name: Warehouse\ndescription: Catalogs a warehouse\ncategory: warehouse\nicon: warehouse\nmarmot_version: ">=0.16.0"\npermissions:\n  network:\n    - host: api.warehouse.example\n      port: 443\n';
+const DIGEST = (c) => 'sha256:' + c.repeat(64);
+const REPO = { full_name: 'kelp-data/marmot-plugin-warehouse', url: 'https://github.com/kelp-data/marmot-plugin-warehouse', id: 812345, owner: 'kelp-data', owner_id: 4411, stars: 12, description: '' };
+const OCI = 'ghcr.io/kelp-data/marmot-plugin-warehouse';
+const emptyModeration = parseModeration('publishers: []\nplugins: {}\n');
+const now = new Date('2026-12-18T12:00:00Z');
+
+// ---- GitHub fake ---------------------------------------------------------------------------
+
+function ghRepo(owner, ownerId, name, id, extra = {}) {
+	return { full_name: `${owner}/${name}`, html_url: `https://github.com/${owner}/${name}`, id, owner: { login: owner, id: ownerId }, stargazers_count: 3, private: false, archived: false, disabled: false, description: 'd', ...extra };
+}
+
+function fakeFetch(routes, seen = []) {
+	return async (url, init = {}) => {
+		seen.push({ url, init });
+		for (const [pattern, answer] of routes) {
+			if (pattern.test(`${init.method ?? 'GET'} ${url}`)) {
+				const a = typeof answer === 'function' ? answer(url, init) : answer;
+				return new Response(a.body === undefined ? null : JSON.stringify(a.body), { status: a.status ?? 200, headers: a.headers ?? {} });
+			}
+		}
+		return new Response('{}', { status: 404 });
+	};
+}
+
+const b64 = (s) => Buffer.from(s).toString('base64');
+const fileBody = (path, text) => ({ body: { type: 'file', encoding: 'base64', path, size: text.length, content: b64(text) } });
+
+function standardRoutes(repos, { tags = ['v0.1.0', 'v0.2.0', 'latest'] } = {}) {
+	return [
+		[/GET https:\/\/api\.github\.com\/search\/repositories/, { body: { items: repos } }],
+		[/GET https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/tags/, { body: tags.map((name) => ({ name })) }],
+		[/contents\/marmot-plugin\.yaml\?ref=v/, fileBody('marmot-plugin.yaml', MANIFEST)],
+		[/\/readme\?ref=v/, fileBody('README.md', '# Warehouse\n<script>alert(1)</script>\n')],
+		[/HEAD https:\/\/ghcr\.io\/v2\/.*\/manifests\/v0\.1\.0/, { status: 401, headers: { 'www-authenticate': 'Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:x:pull"' } }],
+		[/GET https:\/\/ghcr\.io\/token/, { body: { token: 'anon' } }],
+		[/HEAD https:\/\/ghcr\.io\/v2\/.*\/manifests\/v0\.2\.0/, { headers: { 'docker-content-digest': DIGEST('2') } }]
+	];
+}
+
+test('the crawler reads new tags, manifests, READMEs and digests, and works without a token', async () => {
+	const seen = [];
+	const client = createClient({ fetch: fakeFetch(standardRoutes([ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)]), seen), sleep: async () => {} });
+	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration });
+	assert.equal(out.incomplete, null);
+	assert.equal(out.repositories.length, 1);
+	const r = out.repositories[0];
+	assert.equal(r.oci, OCI);
+	assert.deepEqual(r.releases.map((x) => [x.version, x.digest]), [['0.2.0', DIGEST('2')], ['0.1.0', null]]);
+	assert.equal(r.releases[0].manifest, MANIFEST);
+	assert.equal(r.readme.ref, 'v0.2.0');
+	for (const call of seen.filter((c) => c.url.startsWith('https://api.github.com/'))) assert.equal(call.init.headers?.authorization, undefined, call.url);
+});
+
+test('the crawler sends GITHUB_TOKEN to GitHub only', async () => {
+	const seen = [];
+	const client = createClient({ fetch: fakeFetch(standardRoutes([ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)]), seen), sleep: async () => {} });
+	await crawl({ github: createGitHub({ client, token: 'ghs_secret' }), client, moderation: emptyModeration });
+	for (const call of seen) {
+		const sent = call.init.headers?.authorization === 'Bearer ghs_secret';
+		assert.equal(sent, call.url.startsWith('https://api.github.com/'), call.url);
+	}
+});
+
+test('the crawler skips versions already checked', async () => {
+	const client = createClient({ fetch: fakeFetch(standardRoutes([ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)])), sleep: async () => {} });
+	const records = [{ repository: { id: 812345 }, last_checked: '2026-12-01T00:00:00Z', versions: [{ version: '0.2.0', digest: DIGEST('2'), checks: { manifest: 'pass' } }] }];
+	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration, records });
+	assert.deepEqual(out.repositories[0].releases.map((x) => x.version), ['0.1.0']);
+});
+
+test('the crawler caps repositories per owner, skips blocked publishers and archived repositories', async () => {
+	const repos = [
+		...Array.from({ length: 5 }, (_, i) => ghRepo('spammer', 7, `marmot-plugin-s${i}`, 100 + i)),
+		ghRepo('blocked', 99, 'marmot-plugin-b', 200),
+		ghRepo('kelp-data', 4411, 'marmot-plugin-old', 300, { archived: true }),
+		ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)
+	];
+	const client = createClient({ fetch: fakeFetch(standardRoutes(repos, { tags: [] })), sleep: async () => {} });
+	const moderation = parseModeration('publishers:\n  - owner_id: 99\n    reason: Malware\n');
+	const out = await crawl({ github: createGitHub({ client }), client, moderation, perOwner: 2 });
+	const names = out.repositories.map((r) => r.repository.full_name);
+	assert.equal(names.filter((n) => n.startsWith('spammer/')).length, 2);
+	assert.ok(!names.includes('blocked/marmot-plugin-b'));
+	assert.ok(!names.includes('kelp-data/marmot-plugin-old'));
+	assert.ok(names.includes('kelp-data/marmot-plugin-warehouse'));
+	assert.deepEqual(new Set(out.skipped.map((s) => s.reason)), new Set(['publisher blocked', 'archived', 'more than 2 repositories from one owner in a run']));
+});
+
+test('the crawler stops at its request budget and says so', async () => {
+	const repos = Array.from({ length: 10 }, (_, i) => ghRepo(`o${i}`, i + 1, 'marmot-plugin-x', 500 + i));
+	const client = createClient({ budget: 4, fetch: fakeFetch(standardRoutes(repos, { tags: [] })), sleep: async () => {} });
+	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration });
+	assert.match(out.incomplete, /budget/);
+	assert.equal(client.state.used, 4);
+	assert.equal(out.repositories.length, 3);
+});
+
+test('the client waits out a short rate limit and gives up on a long one', async () => {
+	let calls = 0;
+	const waits = [];
+	const short = createClient({
+		fetch: async () => (++calls === 1 ? new Response('', { status: 429, headers: { 'retry-after': '2' } }) : new Response('{}', { status: 200 })),
+		sleep: async (ms) => waits.push(ms)
+	});
+	assert.equal((await short.request('https://api.github.com/x')).status, 200);
+	assert.deepEqual(waits, [2000]);
+
+	const long = createClient({
+		fetch: async () => new Response('', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600) } }),
+		sleep: async () => {}
+	});
+	await assert.rejects(long.request('https://api.github.com/x'), RateLimited);
+});
+
+test('a registry token realm on another host is never followed', async () => {
+	const seen = [];
+	const routes = [
+		[/GET https:\/\/api\.github\.com\/search/, { body: { items: [ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', 812345)] } }],
+		[/tags/, { body: [{ name: 'v0.1.0' }] }],
+		[/contents\/marmot-plugin\.yaml/, fileBody('marmot-plugin.yaml', MANIFEST)],
+		[/HEAD https:\/\/ghcr\.io/, { status: 401, headers: { 'www-authenticate': 'Bearer realm="https://evil.example/token"' } }]
+	];
+	const client = createClient({ fetch: fakeFetch(routes, seen), sleep: async () => {} });
+	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration });
+	assert.equal(out.repositories[0].releases[0].digest, null);
+	assert.ok(!seen.some((c) => c.url.includes('evil.example')));
+});
+
+// ---- verify ------------------------------------------------------------------------------
+
+function report(over = {}) {
+	return {
+		version: '0.2.0',
+		digest: DIGEST('2'),
+		name: 'warehouse',
+		display_name: 'Warehouse',
+		description: 'Catalogs a warehouse',
+		marmot_version: '>=0.16.0',
+		manifest: MANIFEST,
+		permissions: { network: [{ host: 'api.warehouse.example', port: 443 }] },
+		signature: { workflow: '.github/workflows/release.yml' },
+		platforms: [{ os: 'linux', architecture: 'amd64' }],
+		checks: { manifest: 'pass', signature: 'pass', permissions: 'pass' },
+		problems: [],
+		warnings: [],
+		ok: true,
+		...over
+	};
+}
+
+const release = (v = '0.2.0', c = '2') => ({ version: v, tag: `v${v}`, manifest: MANIFEST, digest: DIGEST(c) });
+
+test('verify calls marmot plugins check with the repository, its numeric IDs, the manifest at the tag and the size cap', async () => {
+	let args;
+	let manifestSeen;
+	const run = async (a) => {
+		args = a;
+		manifestSeen = readFileSync(a[a.indexOf('--manifest') + 1], 'utf8');
+		return report();
+	};
+	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), workflow: '.github/workflows/release.yml', maxBinaryBytes: 1000 });
+	assert.deepEqual(args.slice(0, 3), ['plugins', 'check', `${OCI}@${DIGEST('2')}`]);
+	const flag = (f) => args[args.indexOf(f) + 1];
+	assert.equal(flag('--repo'), REPO.full_name);
+	assert.equal(flag('--owner-id'), '4411');
+	assert.equal(flag('--repository-id'), '812345');
+	assert.equal(flag('--max-binary-bytes'), '1000');
+	assert.equal(flag('--workflow'), '.github/workflows/release.yml');
+	assert.ok(args.includes('--json'));
+	assert.equal(manifestSeen, MANIFEST);
+	assert.equal(result.category, 'warehouse');
+	assert.deepEqual(result.checks, { manifest: 'pass', signature: 'pass', permissions: 'pass' });
+});
+
+test('verify refuses names that could be read as flags', async () => {
+	const run = async () => report();
+	await assert.rejects(verifyRelease({ run, repo: { ...REPO, full_name: '--trusted-root/x' }, oci: OCI, release: release(), maxBinaryBytes: 1 }));
+	await assert.rejects(verifyRelease({ run, repo: REPO, oci: '--plain-http', release: release(), maxBinaryBytes: 1 }));
+});
+
+test('an image that cannot be read stays pending, then fails after five runs', async () => {
+	const run = async () => report({ problems: [{ code: 'image-unavailable', check: 'manifest', message: 'Could not read it.', fix: 'Push it.' }], checks: { manifest: 'fail', signature: 'skipped', permissions: 'skipped' } });
+	const first = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+	assert.equal(first.checks.manifest, 'pending');
+	assert.equal(first.attempts, 1);
+	const last = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1, attempts: 4 });
+	assert.equal(last.checks.manifest, 'fail');
+	assert.equal(last.problems[0].code, 'image-unavailable');
+});
+
+// ---- build ---------------------------------------------------------------------------------
+
+const crawled = (releases) => ({ repositories: [{ repository: REPO, oci: OCI, releases, readme: { ref: 'v0.2.0', text: '# Warehouse' } }] });
+
+// Each refusal marmot plugins check reports, as the brief for the registry names them.
+const refusals = {
+	'wrong SAN': { code: 'signature-identity', check: 'signature', message: 'Signed by a workflow of someone-else/marmot-plugin-warehouse, not of kelp-data/marmot-plugin-warehouse.', fix: 'Release from the plugin’s own repository.' },
+	'branch-built signature': { code: 'signature-identity', check: 'signature', message: 'Signed by a workflow on refs/heads/main.', fix: 'Release from a tag such as v0.2.0.' },
+	'mismatched repository ID': { code: 'signature-repository-id', check: 'signature', message: 'Signed by the repository with ID 999.', fix: 'Release from the original repository.' },
+	unsigned: { code: 'signature-missing', check: 'signature', message: 'The image has no Sigstore signature stored beside it.', fix: 'Sign it.' },
+	'oversized artifact': { code: 'artifact-too-large', check: 'permissions', message: 'The linux/amd64 binary is 300000000 bytes compressed.', fix: 'Make it smaller.' },
+	'manifest and annotation mismatch': { code: 'permissions-mismatch', check: 'permissions', message: 'The linux/amd64 binary does not embed the marmot-plugin.yaml the image carries.', fix: 'Embed it.' },
+	'manifest differs from the repository': { code: 'manifest-differs', check: 'manifest', message: 'The image carries another marmot-plugin.yaml.', fix: 'Release from the tag.' }
+};
+
+for (const [name, problem] of Object.entries(refusals)) {
+	test(`a release refused for ${name} is never listed and its status says why`, async () => {
+		const checks = { manifest: 'pass', signature: 'pass', permissions: 'pass', [problem.check]: 'fail' };
+		const run = async () => report({ checks, problems: [problem], ok: false });
+		const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+		const out = buildCommunity({ crawl: crawled([release()]), verified: [{ repository_id: REPO.id, result }], moderation: emptyModeration, now });
+		assert.deepEqual(out.listing, []);
+		assert.equal(out.entries.size, 0);
+		const status = out.statuses.get('kelp-data/warehouse');
+		assert.equal(status.state, 'failing');
+		assert.equal(status.releases[0].problems[0].code, problem.code);
+		assert.ok(status.problems[0].startsWith(`${problem.code}: `));
+	});
+}
+
+test('a lookalike name is listed with its warning, not blocked', async () => {
+	const warning = { code: 'name-lookalike', message: 'The name postgresq is one letter away from the built-in plugin postgresql.', fix: 'Choose another name.' };
+	const run = async () => report({ warnings: [warning] });
+	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+	const out = buildCommunity({ crawl: crawled([release()]), verified: [{ repository_id: REPO.id, result }], moderation: emptyModeration, now });
+	assert.equal(out.listing.length, 1);
+	assert.deepEqual(out.listing[0].status.warnings, [warning]);
+});
+
+async function listed() {
+	const run = async (args) => report({ version: args[2].endsWith(DIGEST('1')) ? '0.1.0' : '0.2.0', digest: args[2].split('@')[1] });
+	const verified = [];
+	for (const r of [release('0.1.0', '1'), release('0.2.0', '2')]) verified.push({ repository_id: REPO.id, result: await verifyRelease({ run, repo: REPO, oci: OCI, release: r, maxBinaryBytes: 1 }) });
+	return buildCommunity({ crawl: crawled([release('0.2.0', '2'), release('0.1.0', '1')]), verified, moderation: emptyModeration, now });
+}
+
+test('a passing release is listed in the shape Marmot reads', async () => {
+	const out = await listed();
+	const entry = out.listing[0];
+	assert.equal(entry.namespace, 'kelp-data');
+	assert.equal(entry.name, 'warehouse');
+	assert.equal(entry.tier, 'community');
+	assert.deepEqual(entry.repository, { url: REPO.url, full_name: REPO.full_name, id: 812345, owner_id: 4411, stars: 12 });
+	assert.deepEqual(entry.identity, { issuer: 'https://token.actions.githubusercontent.com', signer_workflow: '.github/workflows/release.yml', source_repository: REPO.full_name });
+	assert.deepEqual(entry.versions.map((v) => [v.version, v.digest]), [['0.1.0', DIGEST('1')], ['0.2.0', DIGEST('2')]]);
+	assert.equal(entry.status.state, 'listed');
+	assert.equal(entry.status.new_publisher, true);
+	assert.deepEqual(entry.status.problems, []);
+	assert.equal(entry.first_listed, now.toISOString());
+	assert.equal(entry.installs, null);
+	assert.ok(entry.rank > 0);
+	assert.equal(out.readmes.get('kelp-data/warehouse'), '# Warehouse');
+	assert.deepEqual(out.entries.get('kelp-data/warehouse'), entry);
+});
+
+test('a moved tag keeps the listed digest and is reported', async () => {
+	const first = await listed();
+	const run = async () => report({ digest: DIGEST('9') });
+	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release('0.2.0', '9'), maxBinaryBytes: 1 });
+	const out = buildCommunity({ records: first.records, crawl: crawled([release('0.2.0', '9')]), verified: [{ repository_id: REPO.id, result }], moderation: emptyModeration, now });
+	assert.equal(out.listing[0].versions.at(-1).digest, DIGEST('2'));
+	assert.match(out.listing[0].status.problems.join(), /^version-moved: /);
+});
+
+test('a later release signed by another workflow is refused', async () => {
+	const first = await listed();
+	const run = async () => report({ version: '0.3.0', digest: DIGEST('3'), signature: { workflow: '.github/workflows/other.yml' } });
+	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release('0.3.0', '3'), maxBinaryBytes: 1 });
+	const out = buildCommunity({ records: first.records, crawl: crawled([release('0.3.0', '3')]), verified: [{ repository_id: REPO.id, result }], moderation: emptyModeration, now });
+	assert.equal(out.listing[0].latest_version, '0.2.0');
+	assert.match(out.statuses.get('kelp-data/warehouse').problems[0], /^signature-identity: /);
+});
+
+test('moderation delists, yanks and blocks publishers', async () => {
+	const first = await listed();
+	const yank = parseModeration(`plugins:\n  kelp-data/warehouse:\n    yanked:\n      - version: 0.2.0\n        digest: ${DIGEST('2')}\n        block: true\n        reason: Steals tokens\n`);
+	let out = buildCommunity({ records: first.records, moderation: yank, now });
+	assert.equal(out.listing[0].latest_version, '0.1.0');
+	assert.equal(out.statuses.get('kelp-data/warehouse').releases[0].state, 'yanked');
+
+	out = buildCommunity({ records: first.records, moderation: parseModeration('plugins:\n  kelp-data/warehouse:\n    delisted: true\n    reason: Abandoned\n'), now });
+	assert.deepEqual(out.listing, []);
+	assert.equal(out.entries.get('kelp-data/warehouse').status.state, 'delisted');
+	assert.equal(out.statuses.get('kelp-data/warehouse').reason, 'Abandoned');
+
+	out = buildCommunity({ records: first.records, moderation: parseModeration('publishers:\n  - owner_id: 4411\n    reason: Malware\n'), now });
+	assert.deepEqual(out.records, []);
+	assert.deepEqual(out.removed, ['kelp-data/warehouse']);
+	assert.equal(out.statuses.size, 0);
+});
+
+test('a publisher stops being new 30 days after its first listing, and installs and stars rank', async () => {
+	const first = await listed();
+	const later = new Date(now.getTime() + 31 * 86400_000);
+	const out = buildCommunity({ records: first.records, moderation: emptyModeration, installs: { 'kelp-data/warehouse': '100+' }, now: later });
+	assert.equal(out.listing[0].status.new_publisher, false);
+	assert.equal(out.listing[0].installs, '100+');
+	assert.ok(out.listing[0].rank > first.listing[0].rank);
+});
+
+test('no community entry ever enters the plugins the signed index vouches for', async () => {
+	const first = await listed();
+	// Even if someone copied the listing into plugins.yaml by hand, as the most direct mistake.
+	const src = { plugins: first.listing.map((e) => ({ namespace: e.namespace, name: `${e.namespace}/${e.name}`, official: true, versions: e.versions })) };
+	src.plugins.push(...first.listing.map((e) => ({ namespace: e.namespace, name: e.name, official: true, versions: e.versions })));
+	const index = buildIndex({ src, moderation: emptyModeration, now });
+	assert.deepEqual(index.plugins, {});
+});

@@ -1,0 +1,50 @@
+// Writes the community listing. Updates the committed records, community/<namespace>/<name>.json
+// and the README beside each, from build/community/crawl.json and verified.json when a crawl ran,
+// then writes what the site and Marmot read: static/community.json (every listed plugin),
+// static/community/<namespace>/<name>.json (one plugin, as `marmot plugins install
+// <namespace>/<name>` reads it) and static/status/<namespace>/<name>.json (every check result).
+// community/moderation.yaml delists and yanks; build/community/installs.json, when present, adds
+// install counts to the ranking.
+//
+// Usage:
+//   node scripts/build-community.mjs            # on a site build: the listing from the committed records
+//   node scripts/build-community.mjs --crawl    # after crawl and verify: update the records first
+
+import { readFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { buildCommunity } from './lib/community.mjs';
+import { parseModeration } from './lib/moderation.mjs';
+import { readJSON, readRecords, remove, writeJSON, writeText } from './lib/files.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const recordsDir = resolve(root, 'community');
+const fromCrawl = process.argv.includes('--crawl');
+
+const result = buildCommunity({
+	records: readRecords(recordsDir),
+	crawl: fromCrawl ? readJSON(resolve(root, 'build', 'community', 'crawl.json'), null) : null,
+	verified: fromCrawl ? readJSON(resolve(root, 'build', 'community', 'verified.json'), []) : [],
+	moderation: parseModeration(readFileSync(resolve(recordsDir, 'moderation.yaml'), 'utf8')),
+	installs: readJSON(resolve(root, 'build', 'community', 'installs.json'), { plugins: {} }).plugins ?? {}
+});
+
+if (fromCrawl) {
+	for (const path of result.removed) {
+		remove(resolve(recordsDir, `${path}.json`));
+		remove(resolve(recordsDir, `${path}.md`));
+	}
+	for (const record of result.records) writeJSON(resolve(recordsDir, `${record.namespace}/${record.name}.json`), record);
+	for (const [path, text] of result.readmes) writeText(resolve(recordsDir, `${path}.md`), text);
+}
+
+const out = resolve(root, 'static');
+rmSync(resolve(out, 'community'), { recursive: true, force: true });
+rmSync(resolve(out, 'status'), { recursive: true, force: true });
+writeJSON(resolve(out, 'community.json'), result.listing);
+for (const [id, entry] of result.entries) writeJSON(resolve(out, 'community', `${id}.json`), entry);
+for (const [id, status] of result.statuses) writeJSON(resolve(out, 'status', `${id}.json`), status);
+
+const states = {};
+for (const r of result.records) states[r.status.state] = (states[r.status.state] ?? 0) + 1;
+console.log(`Wrote ${result.listing.length} listed community plugins; records by state: ${JSON.stringify(states)}`);
