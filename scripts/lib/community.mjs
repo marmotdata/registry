@@ -23,7 +23,9 @@ function problem(code, check, message, fix) {
 }
 
 /**
- * Merges and returns { records, listing, entries, statuses, readmes, removed }. records are the
+ * Merges and returns { records, listing, entries, statuses, repositories, readmes, removed }.
+ * repositories maps each record's repository, owner/repo in lower case, to its plugin, so a status
+ * can be looked up by the repository an author knows. records are the
  * committed records (parsed JSON), crawl the output of crawl-community.mjs, verified the output of
  * verify-community.mjs; both may be absent, as on a site build.
  */
@@ -111,7 +113,8 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 	}
 	listing.sort((a, b) => b.rank - a.rank || `${a.namespace}/${a.name}`.localeCompare(`${b.namespace}/${b.name}`));
 	const readmesByPath = new Map([...readmes].filter(([id]) => outRecords.some((r) => r.repository.id === id)).map(([id, text]) => [recordPath(byRepo.get(id)), text]));
-	return { records: outRecords, listing, entries, statuses, readmes: readmesByPath, removed: [...new Set(removed)] };
+	const repositories = Object.fromEntries(outRecords.filter((r) => r.repository.full_name).map((r) => [r.repository.full_name.toLowerCase(), recordPath(r)]));
+	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)] };
 }
 
 /** Adds one checked release to a record. A version that was listed keeps its digest: a moved tag is a problem, never a new listing. */

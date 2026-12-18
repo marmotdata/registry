@@ -2,7 +2,8 @@
 // and the README beside each, from build/community/crawl.json and verified.json when a crawl ran,
 // then writes what the site and Marmot read: static/community.json (every listed plugin),
 // static/community/<namespace>/<name>.json (one plugin, as `marmot plugins install
-// <namespace>/<name>` reads it) and static/status/<namespace>/<name>.json (every check result).
+// <namespace>/<name>` reads it), static/status/<namespace>/<name>.json (every check result) and
+// static/status/repositories.json (each repository's plugin, for `marmot plugins status <owner/repo>`).
 // community/moderation.yaml delists and yanks; build/community/installs.json, when present, adds
 // install counts to the ranking.
 //
@@ -44,6 +45,7 @@ rmSync(resolve(out, 'status'), { recursive: true, force: true });
 writeJSON(resolve(out, 'community.json'), result.listing);
 for (const [id, entry] of result.entries) writeJSON(resolve(out, 'community', `${id}.json`), entry);
 for (const [id, status] of result.statuses) writeJSON(resolve(out, 'status', `${id}.json`), status);
+writeJSON(resolve(out, 'status', 'repositories.json'), result.repositories);
 
 const states = {};
 for (const r of result.records) states[r.status.state] = (states[r.status.state] ?? 0) + 1;

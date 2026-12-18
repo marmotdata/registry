@@ -231,6 +231,14 @@ for (const [name, problem] of Object.entries(refusals)) {
 	});
 }
 
+test('a status can be found from the repository, whatever its case', async () => {
+	const run = async () => report({});
+	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), maxBinaryBytes: 1 });
+	const out = buildCommunity({ crawl: crawled([release()]), verified: [{ repository_id: REPO.id, result }], moderation: emptyModeration, now });
+	assert.deepEqual(out.repositories, { 'kelp-data/marmot-plugin-warehouse': 'kelp-data/warehouse' });
+	assert.ok(out.statuses.has(out.repositories['kelp-data/marmot-plugin-warehouse']));
+});
+
 test('a lookalike name is listed with its warning, not blocked', async () => {
 	const warning = { code: 'name-lookalike', message: 'The name postgresq is one letter away from the built-in plugin postgresql.', fix: 'Choose another name.' };
 	const run = async () => report({ warnings: [warning] });
