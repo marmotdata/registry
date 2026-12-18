@@ -1,6 +1,6 @@
 name: Community plugins
 
-# Finds community plugin releases, checks each with marmot plugins check (the manifest, the
+# Finds community plugin releases, checks each with marmot plugins check-release (the manifest, the
 # Sigstore signature and identity, and the permissions each binary embeds; no plugin binary is
 # run) and commits the results under community/. The site is then rebuilt from them. The plugin
 # index signing key is never available here: community_blocks are only signed by pages.yaml, from
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The first Marmot release with marmot plugins check <image>.
+  # The first Marmot release with marmot plugins check-release.
   MARMOT_VERSION: 0.16.0
 
 jobs:

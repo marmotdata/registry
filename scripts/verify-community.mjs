@@ -1,4 +1,4 @@
-// Checks every release crawl-community.mjs found with `marmot plugins check --json` and writes
+// Checks every release crawl-community.mjs found with `marmot plugins check-release --json` and writes
 // build/community/verified.json for build-community.mjs. Three static checks, the same Marmot runs
 // before it installs a plugin: the manifest, the signature and its identity, and the permissions
 // each binary embeds. No plugin binary is ever run.

@@ -163,7 +163,7 @@ function report(over = {}) {
 
 const release = (v = '0.2.0', c = '2') => ({ version: v, tag: `v${v}`, manifest: MANIFEST, digest: DIGEST(c) });
 
-test('verify calls marmot plugins check with the repository, its numeric IDs, the manifest at the tag and the size cap', async () => {
+test('verify calls marmot plugins check-release with the repository, its numeric IDs, the manifest at the tag and the size cap', async () => {
 	let args;
 	let manifestSeen;
 	const run = async (a) => {
@@ -172,7 +172,7 @@ test('verify calls marmot plugins check with the repository, its numeric IDs, th
 		return report();
 	};
 	const result = await verifyRelease({ run, repo: REPO, oci: OCI, release: release(), workflow: '.github/workflows/release.yml', maxBinaryBytes: 1000 });
-	assert.deepEqual(args.slice(0, 3), ['plugins', 'check', `${OCI}@${DIGEST('2')}`]);
+	assert.deepEqual(args.slice(0, 3), ['plugins', 'check-release', `${OCI}@${DIGEST('2')}`]);
 	const flag = (f) => args[args.indexOf(f) + 1];
 	assert.equal(flag('--repo'), REPO.full_name);
 	assert.equal(flag('--owner-id'), '4411');
@@ -205,7 +205,7 @@ test('an image that cannot be read stays pending, then fails after five runs', a
 
 const crawled = (releases) => ({ repositories: [{ repository: REPO, oci: OCI, releases, readme: { ref: 'v0.2.0', text: '# Warehouse' } }] });
 
-// Each refusal marmot plugins check reports, as the brief for the registry names them.
+// Each refusal marmot plugins check-release reports, as the brief for the registry names them.
 const refusals = {
 	'wrong SAN': { code: 'signature-identity', check: 'signature', message: 'Signed by a workflow of someone-else/marmot-plugin-warehouse, not of kelp-data/marmot-plugin-warehouse.', fix: 'Release from the plugin’s own repository.' },
 	'branch-built signature': { code: 'signature-identity', check: 'signature', message: 'Signed by a workflow on refs/heads/main.', fix: 'Release from a tag such as v0.2.0.' },

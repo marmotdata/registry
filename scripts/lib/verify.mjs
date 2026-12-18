@@ -1,4 +1,4 @@
-// Checks each crawled release with `marmot plugins check --json`, the verifier Marmot itself uses:
+// Checks each crawled release with `marmot plugins check-release --json`, the verifier Marmot itself uses:
 // the manifest, the Sigstore signature and identity, and the permissions each binary embeds. It
 // never runs a plugin binary.
 
@@ -24,7 +24,7 @@ export function marmotRunner({ bin = 'marmot', extraArgs = [], timeoutMs = 300_0
 				try {
 					resolve(JSON.parse(stdout));
 				} catch {
-					reject(new Error(`marmot plugins check gave no report: ${err?.message ?? ''} ${String(stderr).slice(0, 500)}`));
+					reject(new Error(`marmot plugins check-release gave no report: ${err?.message ?? ''} ${String(stderr).slice(0, 500)}`));
 				}
 			});
 		});
@@ -59,7 +59,7 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 	try {
 		const manifestPath = join(dir, 'marmot-plugin.yaml');
 		writeFileSync(manifestPath, release.manifest);
-		const args = ['plugins', 'check', `${oci}@${release.digest}`, '--repo', repo.full_name, '--owner-id', String(repo.owner_id), '--repository-id', String(repo.id), '--manifest', manifestPath, '--max-binary-bytes', String(maxBinaryBytes), '--json'];
+		const args = ['plugins', 'check-release', `${oci}@${release.digest}`, '--repo', repo.full_name, '--owner-id', String(repo.owner_id), '--repository-id', String(repo.id), '--manifest', manifestPath, '--max-binary-bytes', String(maxBinaryBytes), '--json'];
 		if (workflow) args.push('--workflow', workflow);
 		const report = await run(args);
 		const problems = [...(report.problems ?? [])];
