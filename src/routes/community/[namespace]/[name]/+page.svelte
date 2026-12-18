@@ -4,7 +4,7 @@
 	import PluginIcon from '$lib/components/PluginIcon.svelte';
 	import { categoryOf } from '$lib/taxonomy';
 	import { describePermissions, SANDBOX_LINE } from '$lib/permissions.js';
-	import { COMMUNITY_NOTICE, formatDate, reportUrl, shortDigest, statusPath } from '$lib/community';
+	import { COMMUNITY_NOTICE, communityIcon, formatDate, reportUrl, shortDigest, statusPath } from '$lib/community';
 	import type { StatusMessage } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -71,7 +71,7 @@
 		<mm-breadcrumb href="{base}/?tier=community">Community</mm-breadcrumb>
 		<mm-breadcrumb>{plugin.display_name}</mm-breadcrumb>
 	</mm-breadcrumbs>
-	<span slot="leading" class="leading"><PluginIcon iconName={plugin.icon} size={40} /></span>
+	<span slot="leading" class="leading"><PluginIcon iconName={communityIcon(plugin)} size={40} /></span>
 	<span slot="tags" class="tags">
 		<span class="mm-tag"><mm-icon name="groups" size={14}></mm-icon>Community</span>
 		{#if plugin.status?.new_publisher}

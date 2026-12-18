@@ -6,7 +6,7 @@
 	import { setProps } from '$lib/props';
 	import { CATEGORIES, categoryInfo, categoryOf, sortFeatures } from '$lib/taxonomy';
 	import { SITE_URL } from '$lib/site';
-	import { COMMUNITY_NOTICE, toListing, type ListedPlugin } from '$lib/community';
+	import { COMMUNITY_NOTICE, officialNames, toListing, type ListedPlugin } from '$lib/community';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -23,7 +23,9 @@
 	let filtersOpen = $state(false);
 
 	// Community plugins share the grid, so every facet, the search and the sort cover them too.
-	const plugins = $derived<ListedPlugin[]>([...data.plugins, ...data.communityPlugins.map(toListing)]);
+	// A community plugin named like an official one is marked as Community beside its name.
+	const official = $derived(officialNames(data.plugins));
+	const plugins = $derived<ListedPlugin[]>([...data.plugins, ...data.communityPlugins.map((c) => toListing(c, official))]);
 
 	// Showing only community plugins, the registry's rank orders them unless the reader picked a sort.
 	const communityOnly = $derived(selectedTiers.length === 1 && selectedTiers[0] === 'community');

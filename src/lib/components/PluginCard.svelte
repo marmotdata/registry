@@ -28,6 +28,11 @@
 				{#if plugin.official}
 					<mm-icon name="verified" size={16} label="Maintained by Marmot"></mm-icon>
 				{/if}
+				{#if plugin.namesOfficial}
+					<span class="mm-tag marker" data-testid="community-marker" title="A community plugin, not the official one of this name"
+						>Community</span
+					>
+				{/if}
 			</h3>
 			<p class="id">
 				<span class="mm-mono">{plugin.namespace}/{plugin.name}</span>
@@ -103,6 +108,9 @@
 	}
 	.name mm-icon {
 		color: var(--mm-text-2);
+	}
+	.name .marker {
+		flex: none;
 	}
 	.id {
 		display: flex;

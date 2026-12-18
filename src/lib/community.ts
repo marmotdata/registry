@@ -2,8 +2,33 @@
 
 import type { CommunitySummary, Plugin } from '$lib/types';
 
-/** A plugin as the listing shows it. Community entries keep their source record. */
-export type ListedPlugin = Plugin & { community?: CommunitySummary };
+/** A plugin as the listing shows it. Community entries keep their source record, and namesOfficial says their name matches an official plugin's. */
+export type ListedPlugin = Plugin & { community?: CommunitySummary; namesOfficial?: boolean };
+
+/**
+ * The icon key a community plugin is drawn with: always none, so it gets the neutral plugin glyph.
+ * A manifest's icon is only a key, and any key the registry knows is a vendor's or Marmot's own
+ * mark, which no community plugin may borrow. Community plugins have no way to ship an icon file of
+ * their own yet; when they do, it is drawn instead.
+ */
+export function communityIcon(_c: Pick<CommunitySummary, 'icon'>): string {
+	return '';
+}
+
+/** A name reduced to its letters and digits, in lower case, so "Postgre SQL" and "postgresql" compare equal. */
+function nameKey(name: string | null | undefined): string {
+	return (name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** The names of the official plugins, reduced as community names are compared with them. */
+export function officialNames(plugins: Pick<Plugin, 'name' | 'display_name' | 'official'>[]): Set<string> {
+	const names = new Set<string>();
+	for (const p of plugins) {
+		if (!p.official) continue;
+		for (const n of [p.name, p.display_name]) if (nameKey(n)) names.add(nameKey(n));
+	}
+	return names;
+}
 
 export const REPORT_REPO = 'https://github.com/marmotdata/registry';
 
@@ -25,13 +50,13 @@ export function activeInstalls(bucket: string | null | undefined): string | null
 export const PLUGIN_ID = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 /** Fits a community plugin into the listing's shape so search, facets and sort treat it like any other. */
-export function toListing(c: CommunitySummary): ListedPlugin {
+export function toListing(c: CommunitySummary, official: Set<string> = new Set()): ListedPlugin {
 	return {
 		namespace: c.namespace,
 		name: c.name,
 		display_name: c.display_name,
 		description: c.description,
-		icon: c.icon ?? '',
+		icon: communityIcon(c),
 		category: c.category,
 		status: null,
 		features: [],
@@ -40,7 +65,8 @@ export function toListing(c: CommunitySummary): ListedPlugin {
 		latest_version: c.latest_version,
 		versions: [],
 		advisories: [],
-		community: c
+		community: c,
+		namesOfficial: official.has(nameKey(c.display_name)) || official.has(nameKey(c.name))
 	};
 }
 
