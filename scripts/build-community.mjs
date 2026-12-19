@@ -5,7 +5,7 @@
 // <namespace>/<name>` reads it), static/status/<namespace>/<name>.json (every check result) and
 // static/status/repositories.json (each repository's plugin, for `marmot plugins status <owner/repo>`).
 // community/moderation.yaml delists and yanks; community/installs.json, committed by the installs
-// workflow, adds active install counts to the ranking. After a crawl, a new repository turned away
+// workflow, adds total install counts to the ranking. After a crawl, a new repository turned away
 // for naming a plugin another repository holds waits longer each time, in community/crawl-state.json.
 //
 // Usage:

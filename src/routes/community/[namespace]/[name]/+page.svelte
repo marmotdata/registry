@@ -4,7 +4,7 @@
 	import PluginIcon from '$lib/components/PluginIcon.svelte';
 	import { categoryOf } from '$lib/taxonomy';
 	import { describePermissions, SANDBOX_LINE } from '$lib/permissions.js';
-	import { COMMUNITY_NOTICE, communityIcon, formatDate, reportUrl, shortDigest, statusPath } from '$lib/community';
+	import { COMMUNITY_NOTICE, communityIcon, formatDate, installsValue, reportUrl, shortDigest, statusPath } from '$lib/community';
 	import type { StatusMessage } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -218,7 +218,7 @@
 			<div class="mm-panel__body">
 				<mm-description-list>
 					<mm-description term="Maintainer">Community</mm-description>
-					<mm-description term="Active installs">{plugin.installs ?? 'Fewer than 10 counted'}</mm-description>
+					<mm-description term="Installs">{installsValue(plugin.installs)}</mm-description>
 					{#if category}
 						<mm-description term="Category">
 							<mm-link quiet href="{base}/?category={category.id}">{category.label}</mm-link>

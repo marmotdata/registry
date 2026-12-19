@@ -1,6 +1,6 @@
 name: Install counts
 
-# Reads the daily active install counts of community plugins that the Marmot telemetry service
+# Reads the total install counts of community plugins that the Marmot telemetry service
 # serves at https://telemetry.marmotdata.io/v1/installs ({"installs": {"<namespace>/<name>":
 # "<bucket>"}, "generated_at": ...}, refreshed at 02:40 UTC). The check job fetches it with a
 # timeout and a size cap and validates it strictly (only the buckets 10+, 50+, 100+, 500+ and 1k+;

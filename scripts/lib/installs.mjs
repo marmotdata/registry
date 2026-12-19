@@ -1,4 +1,4 @@
-// Reads the active install counts the Marmot telemetry service publishes and checks them before
+// Reads the total install counts the Marmot telemetry service publishes and checks them before
 // they are committed as community/installs.json. Counts only order and label the listing; they
 // are never a sign of trust, and nothing here can list a plugin.
 

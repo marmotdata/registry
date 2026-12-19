@@ -1,7 +1,7 @@
 // Table test for the third-party notice. Run with: node --test src/lib/community.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMMUNITY_NOTICE, activeInstalls, officialNames, publishedBy, toListing } from './community.ts';
+import { COMMUNITY_NOTICE, installsValue, officialNames, publishedBy, toListing, totalInstalls } from './community.ts';
 
 test('the notice says who publishes community plugins and who answers for them', () => {
 	assert.equal(
@@ -15,10 +15,16 @@ test('a card names its publisher', () => {
 });
 
 test('a card shows the install bucket only when there is one', () => {
-	assert.equal(activeInstalls('100+'), '100+ active installs');
-	assert.equal(activeInstalls('1k+'), '1k+ active installs');
-	assert.equal(activeInstalls(null), null);
-	assert.equal(activeInstalls(undefined), null);
+	assert.equal(totalInstalls('100+'), '100+ installs');
+	assert.equal(totalInstalls('1k+'), '1k+ installs');
+	assert.equal(totalInstalls(null), null);
+	assert.equal(totalInstalls(undefined), null);
+});
+
+test('a plugin page shows the install bucket, or says there are fewer than 10', () => {
+	assert.equal(installsValue('50+'), '50+');
+	assert.equal(installsValue(null), 'Fewer than 10');
+	assert.equal(installsValue(undefined), 'Fewer than 10');
 });
 
 const summary = (over = {}) => ({ namespace: 'copycat', name: 'pg', display_name: 'PostgreSQL', description: '', category: null, icon: 'postgresql', tier: 'community', repository: { url: 'https://github.com/copycat/pg' }, latest_version: '1.0.0', ...over });

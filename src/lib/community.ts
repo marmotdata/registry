@@ -41,9 +41,14 @@ export function publishedBy(owner: string): string {
 	return `Published by ${owner}, not the Marmot project.`;
 }
 
-/** A plugin's active install count as a card shows it, such as "100+ active installs"; null when it has fewer than 10 or none are counted. The figure orders the listing and is never a sign of trust. */
-export function activeInstalls(bucket: string | null | undefined): string | null {
-	return bucket ? `${bucket} active installs` : null;
+/** A plugin's total install count as a card shows it, such as "100+ installs"; null when it has fewer than 10 or none are counted. The figure orders the listing and is never a sign of trust. */
+export function totalInstalls(bucket: string | null | undefined): string | null {
+	return bucket ? `${bucket} installs` : null;
+}
+
+/** A plugin's total install count as its page shows it, such as "100+", or "Fewer than 10". */
+export function installsValue(bucket: string | null | undefined): string {
+	return bucket || 'Fewer than 10';
 }
 
 /** Plugin ids as the status page accepts them: owner/name, lower case. */
