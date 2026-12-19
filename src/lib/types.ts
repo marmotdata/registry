@@ -250,6 +250,10 @@ export type PluginState = 'listed' | 'failing' | 'delisted' | 'pending';
 export interface PluginStatusRelease {
 	version: string;
 	digest: string;
+	/** When the registry first checked it; absent from status files written before it was added. */
+	released?: string | null;
+	/** os/architecture, such as linux/arm64. */
+	platforms?: string[];
 	state: 'listed' | 'failing' | 'yanked' | 'pending';
 	checks: CommunityChecks;
 	problems: StatusMessage[];

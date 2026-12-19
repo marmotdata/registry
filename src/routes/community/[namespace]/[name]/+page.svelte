@@ -3,9 +3,11 @@
 	import { SITE_URL } from '$lib/site';
 	import PluginIcon from '$lib/components/PluginIcon.svelte';
 	import { categoryOf } from '$lib/taxonomy';
-	import { describePermissions, SANDBOX_LINE } from '$lib/permissions.js';
+	import Tabs from '$lib/components/Tabs.svelte';
+	import { onMount } from 'svelte';
+	import { describePermissions, NOTHING_DECLARED, SANDBOX_LINE } from '$lib/permissions.js';
 	import { COMMUNITY_NOTICE, communityIcon, formatDate, installsValue, reportUrl, shortDigest, statusPath } from '$lib/community';
-	import type { StatusMessage } from '$lib/types';
+	import type { CheckResult, PluginStatusRelease, StatusMessage } from '$lib/types';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -19,6 +21,54 @@
 	let permissions = $derived(describePermissions(latest?.permissions));
 	let warnings = $derived(plugin.status?.warnings ?? []);
 	let installCmd = $derived(`marmot plugins install ${pluginId}`);
+	let pipelineYaml = $derived(
+		`name: my-${plugin.name}-pipeline\nruns:\n  - ${pluginId}:\n      # The plugin's settings go here; its README lists them.`
+	);
+	let permissionCount = $derived(permissions.lines[0] === NOTHING_DECLARED ? 0 : permissions.lines.length);
+
+	/** Every release the registry checked, newest first: from the status file, or the listed versions when it could not be read. */
+	let releases = $derived<PluginStatusRelease[]>(
+		data.status?.releases ??
+			plugin.versions
+				.slice()
+				.reverse()
+				.map((v) => ({ version: v.version, digest: v.digest, released: v.released, state: 'listed' as const, checks: v.checks, problems: [], warnings: [] }))
+	);
+
+	type TabId = 'overview' | 'usage' | 'permissions' | 'versions';
+	let tabs = $derived(
+		[
+			{ id: 'overview' as TabId, label: 'Overview', icon: 'menu-book', count: null, show: !!docsHtml },
+			{ id: 'usage' as TabId, label: 'Usage', icon: 'terminal', count: null, show: true },
+			{ id: 'permissions' as TabId, label: 'Permissions', icon: 'shield', count: permissionCount, show: true },
+			{ id: 'versions' as TabId, label: 'Versions', icon: 'history', count: releases.length, show: true }
+		].filter((t) => t.show)
+	);
+	// svelte-ignore state_referenced_locally
+	let activeTab = $state<TabId>(data.docsHtml ? 'overview' : 'usage');
+
+	onMount(() => {
+		const hash = window.location.hash.slice(1) as TabId;
+		if (tabs.some((t) => t.id === hash)) activeTab = hash;
+	});
+
+	function setTab(id: TabId) {
+		activeTab = id;
+		window.history.replaceState(window.history.state, '', `#${id}`);
+	}
+
+	const STATES: Record<PluginStatusRelease['state'], { label: string; tone: string; icon: string }> = {
+		listed: { label: 'Listed', tone: 'success', icon: 'check-circle' },
+		yanked: { label: 'Yanked', tone: 'warning', icon: 'block' },
+		failing: { label: 'Failing', tone: 'danger', icon: 'error' },
+		pending: { label: 'Pending', tone: 'info', icon: 'schedule' }
+	};
+
+	const CHECK_WORDS: Record<string, string> = { pass: 'passed', fail: 'failed', skipped: 'skipped', pending: 'pending' };
+
+	function checkLine(name: string, result: CheckResult | string | undefined): string {
+		return `${name} ${CHECK_WORDS[result ?? ''] ?? 'not run'}`;
+	}
 	let publisherUrl = $derived(httpUrl(plugin.publisher?.url));
 	let repositoryUrl = $derived(httpUrl(plugin.repository?.url));
 	let workflowUrl = $derived(
@@ -43,6 +93,8 @@
 		'name-reserved': 'Its name uses a reserved word',
 		'platform-missing': 'It is not built for every platform'
 	};
+
+	const INGEST_CMD = 'marmot ingest -c ingest.yaml';
 
 	function warningHeading(w: StatusMessage): string {
 		return WARNING_HEADINGS[w.code] ?? 'Check this before you install it';
@@ -100,68 +152,100 @@
 
 <div class="layout">
 	<div class="main">
-		<section aria-labelledby="install-heading" class="section">
-			<h2 id="install-heading" class="mm-heading">Install</h2>
-			<p class="mm-caption">Run this where Marmot runs, then add the plugin to a pipeline.</p>
-			<mm-code-sample language="shell" code={installCmd}></mm-code-sample>
-		</section>
+		<Tabs {tabs} active={activeTab} label="Plugin sections" onselect={setTab} />
 
-		<section aria-labelledby="perms-heading" class="section">
-			<h2 id="perms-heading" class="mm-heading">What it can do</h2>
-			{#if latest}<p class="mm-caption">Declared by version {latest.version}.</p>{/if}
-			<ul class="perms">
-				{#each permissions.lines as line (line)}
-					<li>{line}</li>
-				{/each}
-			</ul>
-			<p class="sandbox">{SANDBOX_LINE}</p>
-			{#if permissions.rules.length > 0}
-				<mm-disclosure summary="Show details">
-					<ul class="rules">
-						{#each permissions.rules as rule, i (i)}
-							<li><code class="mm-mono">{rule}</code></li>
-						{/each}
-					</ul>
-				</mm-disclosure>
-			{/if}
-		</section>
-
-		<section aria-labelledby="versions-heading" class="section">
-			<h2 id="versions-heading" class="mm-heading">Versions</h2>
-			<div class="mm-table-wrap">
-				<table class="mm-table">
-					<thead>
-						<tr>
-							<th scope="col">Version</th>
-							<th scope="col">Released</th>
-							<th scope="col">Marmot versions</th>
-							<th scope="col">Digest</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each plugin.versions.slice().reverse() as v (v.version)}
-							<tr>
-								<td class="mm-num">
-									{v.version}{#if v.version === latest?.version}<span class="mm-caption latest">Latest</span>{/if}
-								</td>
-								<td>{formatDate(v.released)}</td>
-								<td>{v.marmot_version ?? 'Any'}</td>
-								<td><span class="mm-mono" title={v.digest}>{shortDigest(v.digest)}</span></td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</section>
-
+		<!-- Overview ---------------------------------------------------------- -->
 		{#if docsHtml}
-			<section aria-labelledby="readme-heading" class="section">
-				<h2 id="readme-heading" class="mm-heading">Overview</h2>
-				<div class="mm-prose">
-					{@html docsHtml}
-				</div>
-			</section>
+			<div role="tabpanel" id="tabpanel-overview" aria-labelledby="tab-overview" hidden={activeTab !== 'overview'} class="mm-prose">
+				{@html docsHtml}
+			</div>
 		{/if}
+
+		<!-- Usage ------------------------------------------------------------- -->
+		<div role="tabpanel" id="tabpanel-usage" aria-labelledby="tab-usage" hidden={activeTab !== 'usage'} class="panel">
+			<section aria-labelledby="install-heading" class="section">
+				<h2 id="install-heading" class="mm-heading">Install</h2>
+				<p class="mm-caption">Run this where Marmot runs. It shows what the plugin asks for, then approves this version.</p>
+				<mm-code-sample language="shell" code={installCmd}></mm-code-sample>
+			</section>
+			<section aria-labelledby="pipeline-heading" class="section">
+				<h2 id="pipeline-heading" class="mm-heading">Add it to a pipeline</h2>
+				<p class="mm-caption">
+					In the UI, create a pipeline and pick <span class="mm-mono">{pluginId}</span>. With the CLI, save a config like this and
+					run <code>marmot ingest</code>.
+				</p>
+				<mm-code-sample filename="ingest.yaml" language="yaml" code={pipelineYaml}></mm-code-sample>
+				<mm-code-sample language="shell" code={INGEST_CMD}></mm-code-sample>
+				<mm-link href="https://marmotdata.io/docs/Configure/install-community-plugins" external
+					>Read how to install community plugins</mm-link
+				>
+			</section>
+		</div>
+
+		<!-- Permissions ------------------------------------------------------- -->
+		<div role="tabpanel" id="tabpanel-permissions" aria-labelledby="tab-permissions" hidden={activeTab !== 'permissions'} class="panel">
+			<section aria-labelledby="perms-heading" class="section">
+				<h2 id="perms-heading" class="mm-heading">What it can do</h2>
+				{#if latest}<p class="mm-caption">Declared by version {latest.version}.</p>{/if}
+				<ul class="perms">
+					{#each permissions.lines as line (line)}
+						<li>{line}</li>
+					{/each}
+				</ul>
+				<p class="sandbox">{SANDBOX_LINE}</p>
+				{#if permissions.rules.length > 0}
+					<mm-disclosure summary="Show the exact rules">
+						<ul class="rules">
+							{#each permissions.rules as rule, i (i)}
+								<li><code class="mm-mono">{rule}</code></li>
+							{/each}
+						</ul>
+					</mm-disclosure>
+				{/if}
+			</section>
+		</div>
+
+		<!-- Versions ---------------------------------------------------------- -->
+		<div role="tabpanel" id="tabpanel-versions" aria-labelledby="tab-versions" hidden={activeTab !== 'versions'} class="panel">
+			<section aria-labelledby="versions-heading" class="section">
+				<h2 id="versions-heading" class="mm-heading">Versions</h2>
+				<p class="mm-caption">Every release the registry checked. Marmot installs only listed versions.</p>
+				<div class="mm-table-wrap">
+					<table class="mm-table">
+						<thead>
+							<tr>
+								<th scope="col">Version</th>
+								<th scope="col">State</th>
+								<th scope="col">Released</th>
+								<th scope="col">Platforms</th>
+								<th scope="col">Checks</th>
+								<th scope="col">Digest</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each releases as r (r.version)}
+								{@const state = STATES[r.state] ?? STATES.pending}
+								<tr>
+									<td class="mm-num">
+										{r.version}{#if r.version === latest?.version}<span class="mm-caption latest">Latest</span>{/if}
+									</td>
+									<td><mm-status-pill status={state.tone} icon={state.icon}>{state.label}</mm-status-pill></td>
+									<td>{formatDate(r.released)}</td>
+									<td>{r.platforms?.length ? r.platforms.join(', ') : 'Unknown'}</td>
+									<td class="checks">
+										<span>{checkLine('Manifest', r.checks?.manifest)}</span>
+										<span>{checkLine('Signature', r.checks?.signature)}</span>
+										<span>{checkLine('Permissions', r.checks?.permissions)}</span>
+									</td>
+									<td><span class="mm-mono" title={r.digest ?? ''}>{r.digest ? shortDigest(r.digest) : 'None'}</span></td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				<mm-link href="{base}{statusPath(pluginId)}">See each release's problems on the status page</mm-link>
+			</section>
+		</div>
 	</div>
 
 	<!-- Sidebar ------------------------------------------------------------- -->
@@ -284,8 +368,17 @@
 		margin-block-start: var(--space-8);
 	}
 	.main {
+		min-inline-size: 0;
+	}
+	.panel {
 		display: grid;
 		gap: var(--space-8);
+	}
+	.checks {
+		display: grid;
+		gap: 2px;
+		font: var(--text-dense);
+		white-space: nowrap;
 	}
 	.section {
 		display: grid;

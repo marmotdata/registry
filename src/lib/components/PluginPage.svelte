@@ -6,6 +6,7 @@
 	import { SITE_URL } from '$lib/site';
 	import PluginIcon from '$lib/components/PluginIcon.svelte';
 	import ConfigFieldRow from '$lib/components/ConfigFieldRow.svelte';
+	import Tabs from '$lib/components/Tabs.svelte';
 	import { categoryOf, sortFeatures, statusInfo } from '$lib/taxonomy';
 	import { generateYamlExample } from '$lib/yaml-example';
 	import type { PluginPageData } from '$lib/plugin-page';
@@ -137,17 +138,6 @@
 		tab?.focus({ preventScroll: true });
 	}
 
-	function onTabKeydown(e: KeyboardEvent) {
-		const i = tabs.findIndex((t) => t.id === activeTab);
-		if (e.key === 'ArrowRight') setTab(tabs[(i + 1) % tabs.length].id);
-		else if (e.key === 'ArrowLeft') setTab(tabs[(i - 1 + tabs.length) % tabs.length].id);
-		else if (e.key === 'Home') setTab(tabs[0].id);
-		else if (e.key === 'End') setTab(tabs[tabs.length - 1].id);
-		else return;
-		e.preventDefault();
-		(document.getElementById(`tab-${activeTab}`) as HTMLElement | null)?.focus();
-	}
-
 	/** Plugin metadata types ("string", "[]string") as the schema outline's columns. */
 	function schemaColumns(schema: AssetSchema) {
 		return schema.fields.map((f) => ({
@@ -265,25 +255,7 @@
 	<div class="main">
 		<!-- Tabs -------------------------------------------------------------- -->
 		{#if tabs.length > 1}
-			<div class="mm-tabs tabs" role="tablist" tabindex="-1" aria-label="Plugin sections" onkeydown={onTabKeydown}>
-				{#each tabs as tab (tab.id)}
-					{@const active = activeTab === tab.id}
-					<button
-						type="button"
-						class="mm-tab"
-						role="tab"
-						aria-selected={active}
-						aria-controls="tabpanel-{tab.id}"
-						id="tab-{tab.id}"
-						tabindex={active ? 0 : -1}
-						onclick={() => setTab(tab.id)}
-					>
-						<mm-icon name={tab.icon}></mm-icon>
-						{tab.label}
-						{#if tab.count !== null}<span class="mm-tab__count">{tab.count}</span>{/if}
-					</button>
-				{/each}
-			</div>
+			<Tabs {tabs} active={activeTab} label="Plugin sections" onselect={setTab} />
 		{/if}
 
 		<!-- Overview ---------------------------------------------------------- -->
@@ -557,10 +529,6 @@
 		gap: var(--space-8);
 		align-items: start;
 		margin-block-start: var(--space-8);
-	}
-	.tabs {
-		margin-block-end: var(--space-6);
-		overflow-x: auto;
 	}
 	.mm-prose {
 		max-inline-size: 80ch;

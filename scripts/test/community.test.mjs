@@ -332,6 +332,11 @@ test('moderation delists, yanks and blocks publishers', async () => {
 	let out = buildCommunity({ records: first.records, moderation: yank, now });
 	assert.equal(out.listing[0].latest_version, '0.1.0');
 	assert.equal(out.statuses.get('kelp-data/warehouse').releases[0].state, 'yanked');
+	// The plugin page's Versions tab reads each release's date and platforms from the status, yanked ones included.
+	const yankedRelease = out.statuses.get('kelp-data/warehouse').releases[0];
+	const listedVersion = first.records[0].versions.find((v) => v.version === '0.2.0');
+	assert.equal(yankedRelease.released, listedVersion.released);
+	assert.deepEqual(yankedRelease.platforms, listedVersion.platforms);
 
 	out = buildCommunity({ records: first.records, moderation: parseModeration('plugins:\n  kelp-data/warehouse:\n    delisted: true\n    reason: Abandoned\n'), now });
 	assert.deepEqual(out.listing, []);

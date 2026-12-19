@@ -359,6 +359,8 @@ function statusOf(record, nowISO) {
 		releases: [...record.versions].reverse().map((v) => ({
 			version: v.version,
 			digest: v.digest,
+			released: v.released ?? null,
+			platforms: v.platforms ?? [],
 			state: v.yanked ? 'yanked' : isPending(v) ? 'pending' : passed(v) ? 'listed' : 'failing',
 			checks: v.checks,
 			problems: v.problems ?? [],
