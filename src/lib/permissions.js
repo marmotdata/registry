@@ -40,6 +40,9 @@ function isSet(v) {
  * @returns {string}
  */
 function networkLine(n) {
+	if (n.any_public_host === true) {
+		return isSet(n.port) ? `Can connect to any host on the public internet, port ${n.port}` : 'Can connect to any host on the public internet';
+	}
 	if (isSet(n.host)) {
 		const host = /** @type {string} */ (n.host);
 		const port = isSet(n.port) ? `, port ${n.port}` : '';

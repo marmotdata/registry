@@ -143,6 +143,7 @@ export interface NetworkPermission {
 	from_config?: string;
 	port_from_config?: string | boolean;
 	default_port?: number;
+	any_public_host?: boolean;
 }
 
 export interface FilePermission {

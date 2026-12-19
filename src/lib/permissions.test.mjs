@@ -12,6 +12,12 @@ const cases = [
 		{ network: [{ host: '*.snowflakecomputing.com', port: 443 }] },
 		['Connects to any host under snowflakecomputing.com, port 443']
 	],
+	[
+		'any public host on one port',
+		{ network: [{ any_public_host: true, port: 443 }] },
+		['Can connect to any host on the public internet, port 443']
+	],
+	['any public host on any port', { network: [{ any_public_host: true }] }, ['Can connect to any host on the public internet']],
 	['exact host', { network: [{ host: 'api.example.com', port: 8443 }] }, ['Connects to api.example.com, port 8443']],
 	[
 		'host from config with a fixed port',
@@ -128,6 +134,11 @@ test('rules list each declaration exactly', () => {
 		'capability: query',
 		'sign_in: type: oauth2, authorize_url: https://auth.example.com/authorize, scopes: read write'
 	]);
+});
+
+test('an any_public_host rule is listed exactly', () => {
+	const { rules } = describePermissions({ network: [{ any_public_host: true, port: 443 }, { any_public_host: true }] });
+	assert.deepEqual(rules, ['network: any_public_host: true, port: 443', 'network: any_public_host: true']);
 });
 
 test('nothing declared has no rules', () => {
