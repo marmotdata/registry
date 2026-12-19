@@ -455,7 +455,7 @@ test('old failing versions are pruned and the crawler does not check them again'
 
 // ---- containment -------------------------------------------------------------------------------
 
-test('a check that throws is left out and the other releases are still checked', async () => {
+test('a check that throws is recorded as pending and the other releases are still checked', async () => {
 	const other = { ...REPO, full_name: 'tern/marmot-plugin-queue', id: 9 };
 	const crawlOut = { repositories: [{ repository: REPO, oci: OCI, releases: [release('0.2.0', '2')] }, { repository: other, oci: 'ghcr.io/tern/marmot-plugin-queue', releases: [release('0.2.0', '2')] }] };
 	const run = async (args) => {
@@ -465,8 +465,29 @@ test('a check that throws is left out and the other releases are still checked',
 	const logs = [];
 	const { verified, checks } = await verifyCrawl({ crawl: crawlOut, records: new Map(), run, maxChecks: 20, maxBinaryBytes: 1, log: (m) => logs.push(m) });
 	assert.equal(checks, 2);
-	assert.deepEqual(verified.map((v) => v.repository_id), [9]);
+	assert.deepEqual(verified.map((v) => [v.repository_id, v.result.checks.manifest, v.result.attempts]), [[REPO.id, 'pending', 1], [9, 'pass', 0]]);
 	assert.match(logs[0], /^kelp-data\/marmot-plugin-warehouse 0\.2\.0: not checked, .*killed/);
+});
+
+// A check that always throws used to be left out and taken again every run, for ever.
+test('a check that keeps throwing fails after MAX_ATTEMPTS runs and is not crawled again', async () => {
+	const run = async () => {
+		throw new Error('marmot plugins check-release gave no report: killed');
+	};
+	let records = (await listed()).records;
+	for (let n = 1; n <= MAX_ATTEMPTS; n++) {
+		const crawlOut = crawled([release('0.3.0', '3')]);
+		const { verified } = await verifyCrawl({ crawl: crawlOut, records: new Map(records.map((r) => [r.repository.id, r])), run, maxChecks: 20, maxBinaryBytes: 1 });
+		records = buildCommunity({ records, crawl: crawlOut, verified, moderation: emptyModeration, now }).records;
+		const v = records[0].versions.find((x) => x.version === '0.3.0');
+		if (n < MAX_ATTEMPTS) assert.deepEqual([v.checks.manifest, v.attempts], ['pending', n], `run ${n}`);
+		else assert.deepEqual([v.checks.manifest, v.attempts, v.problems[0].code], ['fail', MAX_ATTEMPTS, 'image-unavailable']);
+	}
+	// A version with a result, failed or not, is not crawled again.
+	const repo = ghRepo('kelp-data', 4411, 'marmot-plugin-warehouse', REPO.id);
+	const client = createClient({ fetch: fakeFetch([[/\/repositories\/812345$/, { body: repo }], ...standardRoutes([], { tags: ['v0.3.0', 'v0.2.0', 'v0.1.0'] })]), sleep: async () => {} });
+	const out = await crawl({ github: createGitHub({ client }), client, moderation: emptyModeration, records });
+	assert.deepEqual(out.repositories[0].releases, []);
 });
 
 test('a check that runs past its timeout is stopped', async () => {

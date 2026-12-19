@@ -152,17 +152,23 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 /**
  * Checks up to maxChecks of the crawled releases, each repository's oldest first, so the first
  * release fixes the signing workflow the later ones are held to. records maps a repository ID to
- * its committed record. A release whose check throws is logged and left out, so it is checked
- * again on a later run, and the others go on. Returns { verified, checks }.
+ * its committed record. A release whose check throws is logged and recorded as pending, so it is
+ * checked again on a later run, at most MAX_ATTEMPTS times, and the others go on. Returns
+ * { verified, checks, deferred }, deferred being the IDs of the repositories with releases left for
+ * the next run.
  */
 export async function verifyCrawl({ crawl, records, run, maxChecks, maxBinaryBytes, log = () => {} }) {
 	const verified = [];
+	const deferred = [];
 	let checks = 0;
 	for (const repo of crawl.repositories) {
 		const record = records.get(repo.repository.id);
 		let workflow = record?.identity?.signer_workflow ?? null;
 		for (const release of [...repo.releases].reverse()) {
-			if (checks >= maxChecks) break;
+			if (checks >= maxChecks) {
+				deferred.push(repo.repository.id);
+				break;
+			}
 			checks++;
 			const attempts = record?.versions?.find((v) => v.version === release.version)?.attempts ?? 0;
 			let result;
@@ -170,7 +176,7 @@ export async function verifyCrawl({ crawl, records, run, maxChecks, maxBinaryByt
 				result = await verifyRelease({ run, repo: repo.repository, oci: repo.oci, release, workflow, maxBinaryBytes, attempts });
 			} catch (err) {
 				log(`${repo.repository.full_name} ${release.version}: not checked, ${String(err.message).slice(0, 300)}`);
-				continue;
+				result = pending({ version: release.version, digest: release.digest ?? null, attempts: 0 }, attempts, 'The registry could not finish checking this release.');
 			}
 			workflow ??= result.workflow && result.checks.signature === 'pass' ? result.workflow : null;
 			verified.push({ repository_id: repo.repository.id, result });
@@ -178,7 +184,7 @@ export async function verifyCrawl({ crawl, records, run, maxChecks, maxBinaryByt
 			log(`${repo.repository.full_name} ${release.version}: ${state}`);
 		}
 	}
-	return { verified, checks };
+	return { verified, checks, deferred };
 }
 
 function pending(base, attempts, message) {
@@ -187,6 +193,7 @@ function pending(base, attempts, message) {
 		return {
 			...base,
 			checks: { manifest: 'fail', signature: 'skipped', permissions: 'skipped' },
+			attempts: n,
 			problems: [problem('image-unavailable', 'manifest', message, 'Push the release with the plugin release action and make the package public; the registry checks again when a new version is tagged.')],
 			warnings: []
 		};
