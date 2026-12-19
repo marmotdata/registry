@@ -19,7 +19,7 @@ concurrency:
 
 env:
   # The first Marmot release with marmot plugins check-release.
-  MARMOT_VERSION: 0.16.0
+  MARMOT_VERSION: 0.16.1
 
 jobs:
   check:
