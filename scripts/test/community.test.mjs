@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createClient, RateLimited } from '../lib/http.mjs';
 import { createGitHub } from '../lib/github.mjs';
 import { crawl } from '../lib/crawl.mjs';
-import { marmotRunner, MAX_DESCRIPTION, MAX_DISPLAY_NAME, verifyCrawl, verifyRelease } from '../lib/verify.mjs';
-import { buildCommunity, MAX_FAILING_VERSIONS, recordPath, summaryOf } from '../lib/community.mjs';
+import { marmotRunner, MAX_ATTEMPTS, MAX_DESCRIPTION, MAX_DISPLAY_NAME, MAX_PROBLEMS, MAX_PROBLEM_TEXT, validMarmotVersion, verifyCrawl, verifyRelease } from '../lib/verify.mjs';
+import { buildCommunity, LISTING_VERSIONS, MAX_FAILING_VERSIONS, MAX_STATUS_PROBLEMS, MAX_STATUS_PROBLEM_TEXT, recordPath, summaryOf } from '../lib/community.mjs';
 import { parseModeration } from '../lib/moderation.mjs';
 import { buildIndex } from '../lib/index.mjs';
 
@@ -484,4 +484,45 @@ test('a namespace or name that is not safe in a path is never written', async ()
 	assert.equal(out.unsafe.length, 1);
 	assert.throws(() => recordPath({ namespace: 'a/b', name: 'x1' }), /refusing to build a path/);
 	assert.throws(() => recordPath({ namespace: 'kelp', name: '..' }), /refusing to build a path/);
+});
+
+// ---- the listing's size ------------------------------------------------------------------------
+
+// One plugin with 140 versions, each with a 60,000 character marmot_version, used to make
+// static/community.json larger than the 8 MiB Marmot reads.
+test('static/community.json stays small whatever one plugin publishes', async () => {
+	const big = '>=0.1.0 ' + ' '.repeat(60_000);
+	const releases = [];
+	const verified = [];
+	for (let i = 0; i < 140; i++) {
+		const r = release(`1.0.${i}`, 'b');
+		releases.push(r);
+		const run = async () => report({ version: r.version, digest: r.digest, marmot_version: i % 2 ? big : '>=0.16.0', problems: [], warnings: Array.from({ length: 100 }, () => ({ code: 'w', check: 'permissions', message: 'm'.repeat(10_000), fix: 'f'.repeat(10_000) })) });
+		verified.push({ repository_id: REPO.id, result: await verifyRelease({ run, repo: REPO, oci: OCI, release: r, maxBinaryBytes: 1 }) });
+	}
+	const out = buildCommunity({ crawl: crawled(releases.reverse(), null), verified, moderation: emptyModeration, now });
+	const bytes = Buffer.byteLength(JSON.stringify(out.listing, null, 2));
+	assert.ok(bytes < 16 * 1024, `community.json is ${bytes} bytes for one plugin`);
+	assert.equal(out.listing[0].versions.length, LISTING_VERSIONS);
+	assert.equal(out.listing[0].versions.at(-1).version, '1.0.138', 'the newest versions are kept');
+	assert.equal(out.entries.get('kelp-data/warehouse').versions.length, 70, 'the entry names every listed version');
+	const odd = out.records[0].versions.find((v) => v.version === '1.0.139');
+	assert.deepEqual([odd.checks.manifest, odd.problems.at(-1).code, odd.marmot_version], ['fail', 'manifest-invalid', null]);
+	assert.ok(odd.warnings.length <= MAX_PROBLEMS && odd.warnings.every((w) => w.message.length <= MAX_PROBLEM_TEXT && w.fix.length <= MAX_PROBLEM_TEXT));
+});
+
+test('marmot_version must be a short version constraint', () => {
+	for (const ok of ['>=0.16.0', '>=0.16.0, <1.0.0', '>=0.16.0 <1.0.0', '^0.16', '~0.16.1', '0.16.x', '>=1.0.0 || <0.5', '1.2 - 1.4.5', '>=0.17.0-rc.1']) assert.ok(validMarmotVersion(ok), ok);
+	for (const bad of ['', 'latest', '>=0.16.0 ' + ' '.repeat(100), '>=0.16.0; rm', '>=' + '1'.repeat(200), 42, null]) assert.ok(!validMarmotVersion(bad), String(bad).slice(0, 20));
+});
+
+test('a plugin status keeps a few short problems', async () => {
+	const many = Array.from({ length: 50 }, (_, i) => ({ code: `c${i}`, check: 'permissions', message: 'm'.repeat(5000), fix: 'f' }));
+	const run = async () => report({ checks: { manifest: 'pass', signature: 'pass', permissions: 'fail' }, problems: many });
+	const verified = [{ repository_id: REPO.id, result: await verifyRelease({ run, repo: REPO, oci: OCI, release: release('0.3.0', '3'), maxBinaryBytes: 1 }) }];
+	const first = await listed();
+	const out = buildCommunity({ records: first.records, crawl: crawled([release('0.3.0', '3')], null), verified, moderation: emptyModeration, now });
+	const problems = out.listing[0].status.problems;
+	assert.equal(problems.length, MAX_STATUS_PROBLEMS);
+	assert.ok(problems.every((p) => [...p].length <= MAX_STATUS_PROBLEM_TEXT));
 });

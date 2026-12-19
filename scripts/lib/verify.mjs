@@ -20,6 +20,39 @@ export const MAX_ATTEMPTS = 5;
 export const MAX_DISPLAY_NAME = 60;
 export const MAX_DESCRIPTION = 300;
 
+/** The longest marmot_version constraint the registry keeps, in characters. */
+export const MAX_MARMOT_VERSION = 100;
+/** The most problems and warnings kept for one release, and the longest message or fix, in characters. */
+export const MAX_PROBLEMS = 20;
+export const MAX_PROBLEM_TEXT = 500;
+
+// One comparison of a semver constraint as Marmot reads them: an operator, then a version whose parts may be x or *.
+const PART = '(?:0|[1-9][0-9]{0,8}|[xX*])';
+const VERSION = `v?${PART}(?:\\.${PART}){0,2}(?:-[0-9A-Za-z.-]{1,40})?`;
+const COMPARISON_RE = new RegExp(`^(?:(?:[<>]=?|=|!=|~>?|\\^)\\s*)?${VERSION}$`);
+const RANGE_RE = new RegExp(`^${VERSION} - ${VERSION}$`);
+
+/** Whether value is a semver constraint of the shape Marmot accepts for marmot_version, short enough to list. */
+export function validMarmotVersion(value) {
+	if (typeof value !== 'string' || value.length > MAX_MARMOT_VERSION || !value.trim()) return false;
+	return value.split('||').every((alt) => {
+		const a = alt.trim();
+		if (RANGE_RE.test(a)) return true;
+		const parts = a.split(/\s*,\s*|\s+(?=[<>=!~^])/).filter(Boolean);
+		return parts.length > 0 && parts.every((c) => COMPARISON_RE.test(c));
+	});
+}
+
+/** problems or warnings as marmot plugins check-release reports them, at most MAX_PROBLEMS, each field cut to MAX_PROBLEM_TEXT. */
+function capProblems(list) {
+	if (!Array.isArray(list)) return [];
+	return list.slice(0, MAX_PROBLEMS).map((p) => {
+		const out = {};
+		for (const [k, v] of Object.entries(p ?? {})) if (typeof v === 'string') out[k] = capText(v, k === 'code' || k === 'check' ? 40 : MAX_PROBLEM_TEXT);
+		return out;
+	});
+}
+
 /** value trimmed and cut to at most max characters, ending in an ellipsis when cut; null for anything but text. */
 export function capText(value, max) {
 	if (typeof value !== 'string') return null;
@@ -73,7 +106,7 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 		const args = ['plugins', 'check-release', `${oci}@${release.digest}`, '--repo', repo.full_name, '--owner-id', String(repo.owner_id), '--repository-id', String(repo.id), '--manifest', manifestPath, '--max-binary-bytes', String(maxBinaryBytes), '--json'];
 		if (workflow) args.push('--workflow', workflow);
 		const report = await run(args);
-		const problems = [...(report.problems ?? [])];
+		const problems = capProblems(report.problems);
 		const checks = { manifest: 'skipped', signature: 'skipped', permissions: 'skipped', ...(report.checks ?? {}) };
 		if (problems.length && problems.every((p) => p.code === 'image-unavailable')) {
 			return pending(base, attempts, problems[0].message);
@@ -88,6 +121,11 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 		} catch {
 			// The check has already said what is wrong with it.
 		}
+		const marmotVersion = report.marmot_version ?? null;
+		if (marmotVersion !== null && !validMarmotVersion(marmotVersion)) {
+			problems.push(problem('manifest-invalid', 'manifest', `marmot_version is not a version constraint of at most ${MAX_MARMOT_VERSION} characters.`, 'Set marmot_version to a constraint such as ">=0.16.0" and release a new version.'));
+			checks.manifest = 'fail';
+		}
 		const short = (v) => (typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : null);
 		return {
 			...base,
@@ -97,14 +135,14 @@ export async function verifyRelease({ run, repo, oci, release, workflow, maxBina
 			name: report.name ?? null,
 			display_name: capText(report.display_name, MAX_DISPLAY_NAME),
 			description: capText(report.description, MAX_DESCRIPTION),
-			marmot_version: report.marmot_version ?? null,
+			marmot_version: validMarmotVersion(marmotVersion) ? marmotVersion.trim() : null,
 			manifest: report.manifest ?? release.manifest,
 			permissions: report.permissions ?? null,
 			workflow: report.signature?.workflow ?? null,
 			platforms: (report.platforms ?? []).map((p) => `${p.os}/${p.architecture}`),
 			checks,
 			problems,
-			warnings: report.warnings ?? []
+			warnings: capProblems(report.warnings)
 		};
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

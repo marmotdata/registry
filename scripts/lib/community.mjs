@@ -12,6 +12,11 @@ const NEW_PUBLISHER_DAYS = 30;
 /** Failing versions kept per record, newest first, besides those newer than its newest passed version being kept anyway up to this. */
 export const MAX_FAILING_VERSIONS = 5;
 const RECENT_DAYS = 90;
+/** The versions of each plugin static/community.json names, newest first; its own entry names them all. */
+export const LISTING_VERSIONS = 10;
+/** The most status problems kept for a plugin, and the longest, in characters. */
+export const MAX_STATUS_PROBLEMS = 5;
+export const MAX_STATUS_PROBLEM_TEXT = 300;
 export const INSTALL_BUCKETS = { '10+': 10, '50+': 50, '100+': 100, '500+': 500, '1k+': 1000 };
 const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 
@@ -274,7 +279,7 @@ function applyStatus(record, moderation, nowISO) {
 	if (state === 'listed' && !record.first_listed) record.first_listed = nowISO;
 	record.status = {
 		state,
-		problems,
+		problems: problems.slice(0, MAX_STATUS_PROBLEMS).map((p) => capText(p, MAX_STATUS_PROBLEM_TEXT)),
 		warnings: listable.at(-1)?.warnings ?? [],
 		new_publisher: record.status?.new_publisher ?? false,
 		...(state === 'delisted' ? { reason: mod.reason } : {})
@@ -318,7 +323,8 @@ function entryOf(record, installs, now) {
 
 /**
  * A plugin as static/community.json lists it: what Marmot reads from the listing and what a card
- * shows. Permissions, checks, warnings and the publisher are only in the plugin's own entry.
+ * shows. Permissions, checks, warnings, the publisher and all but the newest LISTING_VERSIONS
+ * versions are only in the plugin's own entry.
  */
 export function summaryOf(entry) {
 	return {
@@ -332,7 +338,7 @@ export function summaryOf(entry) {
 		repository: entry.repository,
 		oci: entry.oci,
 		identity: entry.identity,
-		versions: entry.versions.map(({ version, digest, released, marmot_version }) => ({ version, digest, released, marmot_version })),
+		versions: entry.versions.slice(-LISTING_VERSIONS).map(({ version, digest, released, marmot_version }) => ({ version, digest, released, marmot_version })),
 		latest_version: entry.latest_version,
 		rank: entry.rank,
 		installs: entry.installs,
