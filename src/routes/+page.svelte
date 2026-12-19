@@ -175,15 +175,15 @@
 	<meta property="og:title" content="Marmot Plugin Registry" />
 	<meta
 		property="og:description"
-		content="Plugins that connect Marmot, the open-source data catalog, to the tools you already run."
+		content="Plugins that turn the tools you already run into shared knowledge in Marmot, by cataloging the data, documents and dashboards spread across your company."
 	/>
 	<meta property="og:url" content={SITE_URL} />
 </svelte:head>
 
 <!-- Hero ------------------------------------------------------------------ -->
 <section class="hero mm-topography mm-topography--fade-edges" aria-labelledby="hero-title">
-	<h1 id="hero-title" class="mm-display-hero">Plugins for every corner of your data stack</h1>
-	<p class="lead">Connect Marmot to the tools you already run.</p>
+	<h1 id="hero-title" class="mm-display-hero">Turn the tools you already run into shared knowledge</h1>
+	<p class="lead">Plugins catalog the data, documents and dashboards spread across your company.</p>
 
 	<mm-search-field
 		class="search"
