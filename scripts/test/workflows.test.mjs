@@ -26,10 +26,12 @@ test('pages.yaml: only the deploy job can write to Pages or ask for an OIDC toke
 	assert.deepEqual(jobs.index.permissions, { contents: 'write', packages: 'write' });
 });
 
-test('community.yaml: the check job keeps off the shared cache and its timeout covers every check', () => {
+test('community.yaml: the check job keeps off the shared cache and its timeout covers the crawl and every check', () => {
 	const { check } = workflow('community.yaml').jobs;
 	const setupNode = check.steps.find((s) => s.uses?.startsWith('actions/setup-node@'));
 	assert.equal(setupNode.with.cache, '');
+	const crawlMinutes = Number(check.env.COMMUNITY_CRAWL_SECONDS) / 60;
 	const checksMinutes = (Number(check.env.COMMUNITY_MAX_CHECKS) * Number(check.env.COMMUNITY_CHECK_TIMEOUT_SECONDS)) / 60;
-	assert.ok(check['timeout-minutes'] >= checksMinutes + 10, `${check['timeout-minutes']} minutes for ${checksMinutes} minutes of checks`);
+	assert.ok(crawlMinutes > 0, 'the crawl has a time limit');
+	assert.ok(check['timeout-minutes'] >= crawlMinutes + checksMinutes + 10, `${check['timeout-minutes']} minutes for a ${crawlMinutes} minute crawl and ${checksMinutes} minutes of checks`);
 });

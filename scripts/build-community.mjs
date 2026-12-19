@@ -5,7 +5,8 @@
 // <namespace>/<name>` reads it), static/status/<namespace>/<name>.json (every check result) and
 // static/status/repositories.json (each repository's plugin, for `marmot plugins status <owner/repo>`).
 // community/moderation.yaml delists and yanks; community/installs.json, committed by the installs
-// workflow, adds active install counts to the ranking.
+// workflow, adds active install counts to the ranking. After a crawl, a new repository turned away
+// for naming a plugin another repository holds waits longer each time, in community/crawl-state.json.
 //
 // Usage:
 //   node scripts/build-community.mjs            # on a site build: the listing from the committed records
@@ -15,6 +16,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, sep } from 'node:path';
 import { buildCommunity } from './lib/community.mjs';
+import { backOffClashes } from './lib/crawl.mjs';
 import { parseModeration } from './lib/moderation.mjs';
 import { readJSON, readRecords, remove, writeJSON, writeText } from './lib/files.mjs';
 
@@ -45,6 +47,8 @@ if (fromCrawl) {
 	}
 	for (const record of result.records) writeJSON(inside(recordsDir, `${record.namespace}/${record.name}`, '.json'), record);
 	for (const [path, text] of result.readmes) writeText(inside(recordsDir, path, '.md'), text);
+	const statePath = resolve(recordsDir, 'crawl-state.json');
+	if (result.clashes.length) writeJSON(statePath, backOffClashes(readJSON(statePath, {}), result.clashes));
 }
 
 const out = resolve(root, 'static');

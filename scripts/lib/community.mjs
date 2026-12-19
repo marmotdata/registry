@@ -155,7 +155,7 @@ export function buildCommunity({ records = [], crawl = null, verified = [], mode
 	listing.sort((a, b) => b.rank - a.rank || `${a.namespace}/${a.name}`.localeCompare(`${b.namespace}/${b.name}`));
 	const readmesByPath = new Map([...readmes].filter(([id]) => outRecords.some((r) => r.repository.id === id)).map(([id, text]) => [recordPath(byRepo.get(id)), text]));
 	const repositories = Object.fromEntries(outRecords.filter((r) => r.repository.full_name).map((r) => [r.repository.full_name.toLowerCase(), recordPath(r)]));
-	const clashed = clashes.map(({ repository, path, held_by }) => ({ repository, path, held_by }));
+	const clashed = clashes.map(({ repository, repository_id, path, held_by, new: isNew }) => ({ repository, repository_id, path, held_by, new: isNew }));
 	return { records: outRecords, listing, entries, statuses, repositories, readmes: readmesByPath, removed: [...new Set(removed)].filter((p) => !outRecords.some((r) => recordPath(r) === p)), clashes: clashed, unsafe };
 }
 
@@ -248,7 +248,7 @@ function resolveNameClashes(records, originals, originalPaths) {
 				} else {
 					records.splice(i, 1);
 				}
-				clashes.push({ repository: loser.repository.full_name, repository_id: id, path, held_by: list[0].repository.full_name });
+				clashes.push({ repository: loser.repository.full_name, repository_id: id, path, held_by: list[0].repository.full_name, new: !original });
 			}
 		}
 	}

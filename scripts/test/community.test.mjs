@@ -380,7 +380,7 @@ test('a second repository naming a listed plugin never takes its path, and first
 	out = buildCommunity({ records: [...written(out.records).values()], crawl: clashCrawl(b), verified: [{ repository_id: 400, result: clashResult('0.1.0', 'b', '.github/workflows/evil.yml') }], moderation: emptyModeration, now: new Date('2026-12-01') });
 	assert.equal(out.records.length, 1);
 	assert.equal(written(out.records).get('acme/foo').repository.full_name, 'acme/a');
-	assert.deepEqual(out.clashes, [{ repository: 'acme/b', path: 'acme/foo', held_by: 'acme/a' }]);
+	assert.deepEqual(out.clashes, [{ repository: 'acme/b', repository_id: 400, path: 'acme/foo', held_by: 'acme/a', new: true }]);
 
 	out = buildCommunity({ records: [...written(out.records).values()], crawl: clashCrawl(a, b), verified: [{ repository_id: 500, result: clashResult('1.0.0', 'a', '.github/workflows/release.yml') }, { repository_id: 400, result: clashResult('0.2.0', 'b', '.github/workflows/evil.yml') }], moderation: emptyModeration, now: new Date('2026-12-01T00:30:00Z') });
 	assert.deepEqual(out.listing.map((e) => [e.repository.full_name, e.first_listed]), [['acme/a', firstListed]]);
@@ -394,7 +394,7 @@ test('two new repositories naming one plugin in the same run: one record is writ
 	const b = clashRepo('b', 400);
 	const out = buildCommunity({ crawl: clashCrawl(a, b), verified: [{ repository_id: 500, result: clashResult('1.0.0', 'a') }, { repository_id: 400, result: clashResult('1.0.0', 'b') }], moderation: emptyModeration, now });
 	assert.deepEqual(out.records.map((r) => r.repository.full_name), ['acme/b']);
-	assert.deepEqual(out.clashes, [{ repository: 'acme/a', path: 'acme/foo', held_by: 'acme/b' }]);
+	assert.deepEqual(out.clashes, [{ repository: 'acme/a', repository_id: 500, path: 'acme/foo', held_by: 'acme/b', new: true }]);
 });
 
 test('a record moved onto a path another holds goes back to its own', () => {

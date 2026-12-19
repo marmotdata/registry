@@ -15,6 +15,13 @@ export class RequestCapReached extends Error {
 	}
 }
 
+/** The crawl's time is up; the rest waits for the next run, so the job always saves what it found. */
+export class TimeUp extends Error {
+	constructor() {
+		super('the time for this run is up; the rest waits for the next run');
+	}
+}
+
 export class RateLimited extends Error {
 	constructor(resetAt) {
 		super(`rate limited until ${new Date(resetAt).toISOString()}; the rest waits for the next run`);
@@ -24,10 +31,12 @@ export class RateLimited extends Error {
 
 const sleepFor = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createClient({ fetch = globalThis.fetch, budget = 400, sleep = sleepFor, maxWaitMs = 60_000, now = () => Date.now() } = {}) {
+/** deadline, a time in milliseconds, is when the client stops making requests; Infinity for never. */
+export function createClient({ fetch = globalThis.fetch, budget = 400, sleep = sleepFor, maxWaitMs = 60_000, now = () => Date.now(), deadline = Infinity } = {}) {
 	// scoped counts the requests since limit() was last called; cap is Infinity when nothing is scoped.
 	const state = { used: 0, budget, scoped: 0, cap: Infinity };
 	async function request(url, init = {}, attempt = 0) {
+		if (now() >= deadline) throw new TimeUp();
 		if (state.used >= state.budget) throw new BudgetExhausted();
 		if (state.scoped >= state.cap) throw new RequestCapReached(state.cap);
 		state.used++;
@@ -48,7 +57,7 @@ export function createClient({ fetch = globalThis.fetch, budget = 400, sleep = s
 			const retryAfter = Number(res.headers.get('retry-after'));
 			const reset = Number(res.headers.get('x-ratelimit-reset'));
 			const waitMs = retryAfter > 0 ? retryAfter * 1000 : reset > 0 ? reset * 1000 - now() : 60_000;
-			if (waitMs > maxWaitMs || attempt >= 2) throw new RateLimited(now() + Math.max(waitMs, 0));
+			if (waitMs > maxWaitMs || attempt >= 2 || now() + waitMs >= deadline) throw new RateLimited(now() + Math.max(waitMs, 0));
 			await sleep(Math.max(waitMs, 1000));
 			return request(url, init, attempt + 1);
 		}

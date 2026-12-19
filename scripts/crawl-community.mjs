@@ -2,12 +2,13 @@
 // Reads every listed plugin's repository by ID and those in community/known.yaml, then searches
 // GitHub for public repositories with the marmot-plugin topic, and reads each new version tag's
 // marmot-plugin.yaml, README and image digest. Updates community/crawl-state.json, which orders the
-// next run. Works without a token (GitHub allows 60 requests an hour) and with GITHUB_TOKEN.
+// next run. Works without a token (GitHub allows 60 requests an hour) and with GITHUB_TOKEN. The
+// crawl stops after COMMUNITY_CRAWL_SECONDS and saves what it found, well inside the job's timeout.
 //
 // Usage:
 //   node scripts/crawl-community.mjs
 //   COMMUNITY_BUDGET=400 COMMUNITY_MAX_REPOS=200 COMMUNITY_PER_OWNER=10 COMMUNITY_MAX_NEW_OWNERS=5 \
-//     COMMUNITY_PER_REPO_REQUESTS=16 node scripts/crawl-community.mjs
+//     COMMUNITY_PER_REPO_REQUESTS=24 COMMUNITY_CRAWL_SECONDS=600 node scripts/crawl-community.mjs
 //   COMMUNITY_FIXTURE=path/to/fixture.json node scripts/crawl-community.mjs   # GitHub answers from a file, for tests
 
 import { readFileSync } from 'node:fs';
@@ -38,6 +39,7 @@ function fixtureFetch(path) {
 
 const client = createClient({
 	budget: Number(env.COMMUNITY_BUDGET ?? 400),
+	deadline: Date.now() + Number(env.COMMUNITY_CRAWL_SECONDS ?? 600) * 1000,
 	...(env.COMMUNITY_FIXTURE ? { fetch: fixtureFetch(env.COMMUNITY_FIXTURE) } : {})
 });
 const github = createGitHub({ client, token: env.GITHUB_TOKEN });
@@ -56,7 +58,7 @@ const { state, ...result } = await crawl({
 	maxRepos: Number(env.COMMUNITY_MAX_REPOS ?? 200),
 	perOwner: Number(env.COMMUNITY_PER_OWNER ?? 10),
 	maxNewOwners: Number(env.COMMUNITY_MAX_NEW_OWNERS ?? 5),
-	perRepoRequests: Number(env.COMMUNITY_PER_REPO_REQUESTS ?? 16),
+	perRepoRequests: Number(env.COMMUNITY_PER_REPO_REQUESTS ?? 24),
 	log: (m) => console.log(m)
 });
 result.generated = new Date().toISOString();
