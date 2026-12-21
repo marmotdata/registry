@@ -1,0 +1,130 @@
+name: Community plugins
+
+# Finds community plugin releases, checks each with marmot plugins check-release (the manifest, the
+# Sigstore signature and identity, and the permissions each binary embeds; no plugin binary is
+# run) and commits the results under community/, with community/crawl-state.json, which orders the
+# next run. The site is then rebuilt from them. The plugin index signing key is never available
+# here: community_blocks are only signed by pages.yaml, from the hand-edited
+# community/moderation.yaml. A new plugin can take up to an hour to be listed.
+on:
+  schedule:
+    - cron: "11 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: community
+  cancel-in-progress: false
+
+env:
+  # The first Marmot release with marmot plugins check-release.
+  MARMOT_VERSION: 0.16.1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # A crawl of at most COMMUNITY_CRAWL_SECONDS (10 minutes), then at most COMMUNITY_MAX_CHECKS
+    # checks of COMMUNITY_CHECK_TIMEOUT_SECONDS each (30 minutes), plus setup.
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    env:
+      COMMUNITY_CRAWL_SECONDS: "600"
+      COMMUNITY_MAX_CHECKS: "20"
+      COMMUNITY_CHECK_TIMEOUT_SECONDS: "90"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # This job reads what community repositories publish, so it never restores or saves the pnpm
+      # cache the jobs that sign and publish use.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: ''
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - name: Install the Marmot CLI
+        run: scripts/install-marmot.sh "$MARMOT_VERSION" "${RUNNER_TEMP}/marmot"
+
+      - name: Find releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/crawl-community.mjs
+
+      - name: Check releases
+        env:
+          MARMOT_BIN: ${{ runner.temp }}/marmot/marmot
+        run: node scripts/verify-community.mjs
+
+      - name: Update the records
+        run: node scripts/build-community.mjs --crawl
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: community
+          path: community/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: community
+          path: ${{ runner.temp }}/community
+
+      # Only the records and the crawl state the check job wrote are taken; the hand-edited files stay
+      # as committed.
+      - name: Commit the records
+        id: commit
+        run: |
+          set -euo pipefail
+          find community -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+          (cd "${RUNNER_TEMP}/community" && find . -mindepth 2 -maxdepth 2 -type f \( -name '*.json' -o -name '*.md' \) -print0) |
+            while IFS= read -r -d '' file; do
+              mkdir -p "community/$(dirname "$file")"
+              cp "${RUNNER_TEMP}/community/${file}" "community/${file}"
+            done
+          cp "${RUNNER_TEMP}/community/crawl-state.json" community/crawl-state.json
+          git add -A community
+          git restore --staged community/moderation.yaml community/known.yaml
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name marmot-registry-bot
+          git config user.email marmot-registry-bot@marmotdata.io
+          git commit -m "chore: update community plugins"
+          for _ in 1 2 3; do
+            if git push; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git pull --rebase
+          done
+          exit 1
+
+      # A push made with GITHUB_TOKEN starts no workflow, so the site rebuild is asked for directly.
+      - name: Rebuild the site
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yaml --ref main

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { marked } from 'marked';
 import Prism from 'prismjs';
+import { renderCommunityReadme } from './lib/markdown.mjs';
 
 // Preload the languages the plugin docs use. Prism's language set is dynamic;
 // import once at start and every subsequent Prism.highlight() sees them.
@@ -124,14 +125,35 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const docsIn = resolve(root, 'build', 'plugin-docs');
 const docsOut = resolve(root, 'static', 'docs');
+const communityIn = resolve(root, 'community');
+
+if (existsSync(docsIn)) rmSync(docsOut, { recursive: true, force: true });
+rmSync(join(docsOut, 'community'), { recursive: true, force: true });
+mkdirSync(docsOut, { recursive: true });
+
+// Community READMEs come from authors the registry does not trust, so they go through their own
+// renderer, which lets no HTML of theirs through; see lib/markdown.mjs.
+let communityCount = 0;
+for (const namespace of existsSync(communityIn) ? readdirSync(communityIn, { withFileTypes: true }) : []) {
+	if (!namespace.isDirectory()) continue;
+	for (const file of readdirSync(join(communityIn, namespace.name))) {
+		if (!file.endsWith('.md')) continue;
+		const record = JSON.parse(readFileSync(join(communityIn, namespace.name, file.replace(/\.md$/, '.json')), 'utf8'));
+		const html = renderCommunityReadme(readFileSync(join(communityIn, namespace.name, file), 'utf8'), {
+			fullName: record.repository.full_name,
+			ref: record.readme_ref ?? 'HEAD'
+		});
+		mkdirSync(join(docsOut, 'community', namespace.name), { recursive: true });
+		writeFileSync(join(docsOut, 'community', namespace.name, file.replace(/\.md$/, '.html')), html);
+		communityCount++;
+	}
+}
+console.log(`Rendered ${communityCount} community README${communityCount === 1 ? '' : 's'}`);
 
 if (!existsSync(docsIn)) {
 	console.log(`No pulled docs at ${docsIn}. Run pull-plugin-artifacts first.`);
 	process.exit(0);
 }
-
-rmSync(docsOut, { recursive: true, force: true });
-mkdirSync(docsOut, { recursive: true });
 
 marked.setOptions({ gfm: true, breaks: false });
 

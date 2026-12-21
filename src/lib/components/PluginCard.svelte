@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { base } from '$app/paths';
-	import type { Plugin } from '$lib/types';
+	import { communityPath, publishedBy, totalInstalls, type ListedPlugin } from '$lib/community';
 	import { categoryOf, sortFeatures, statusInfo } from '$lib/taxonomy';
 	import PluginIcon from './PluginIcon.svelte';
 
 	interface Props {
-		plugin: Plugin;
+		plugin: ListedPlugin;
 	}
 
 	let { plugin }: Props = $props();
@@ -13,9 +13,13 @@
 	// Nearly every plugin emits assets, so the card leaves that capability out.
 	let features = $derived(sortFeatures(plugin.features.filter((f) => f !== 'Assets')));
 	let status = $derived(plugin.status ? statusInfo(plugin.status) : null);
+	let installs = $derived(totalInstalls(plugin.community?.installs));
+	let href = $derived(
+		plugin.community ? `${base}${communityPath(plugin)}` : `${base}/${plugin.namespace}/${plugin.name}`
+	);
 </script>
 
-<a href="{base}/{plugin.namespace}/{plugin.name}" class="card">
+<a {href} class="card">
 	<div class="head">
 		<PluginIcon iconName={plugin.icon} size={32} />
 		<div class="title">
@@ -23,6 +27,11 @@
 				{plugin.display_name}
 				{#if plugin.official}
 					<mm-icon name="verified" size={16} label="Maintained by Marmot"></mm-icon>
+				{/if}
+				{#if plugin.namesOfficial}
+					<span class="mm-tag marker" data-testid="community-marker" title="A community plugin, not the official one of this name"
+						>Community</span
+					>
 				{/if}
 			</h3>
 			<p class="id">
@@ -34,8 +43,19 @@
 	</div>
 
 	<p class="description">{plugin.description}</p>
+	{#if plugin.community}
+		<p class="publisher mm-caption">{publishedBy(plugin.namespace)}</p>
+	{/if}
 
 	<div class="tags">
+		{#if plugin.community}
+			<span class="mm-tag" title="Published by its author and checked by the registry"
+				><mm-icon name="groups" size={14}></mm-icon>Community</span
+			>
+		{/if}
+		{#if installs}<span class="mm-tag" data-testid="installs"
+				><mm-icon name="download" size={14}></mm-icon>{installs}</span
+			>{/if}
 		{#if category}<span class="mm-tag"><mm-icon name={category.icon} size={14}></mm-icon>{category.label}</span>{/if}
 		{#each features as f (f.name)}
 			<span class="mm-tag"><mm-icon name={f.icon} size={14}></mm-icon>{f.name}</span>
@@ -89,6 +109,9 @@
 	.name mm-icon {
 		color: var(--mm-text-2);
 	}
+	.name .marker {
+		flex: none;
+	}
 	.id {
 		display: flex;
 		gap: var(--space-1);
@@ -111,6 +134,10 @@
 		margin: 0;
 		min-block-size: calc(2 * 1.45em);
 		font: var(--text-dense);
+		color: var(--mm-text-2);
+	}
+	.publisher {
+		margin: 0;
 		color: var(--mm-text-2);
 	}
 	.tags {

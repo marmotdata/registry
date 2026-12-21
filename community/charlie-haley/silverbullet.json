@@ -1,0 +1,70 @@
+{
+  "namespace": "charlie-haley",
+  "name": "silverbullet",
+  "display_name": "SilverBullet",
+  "description": "Catalogs the pages of a SilverBullet space, with their content as documentation, and lets tasks read and edit them",
+  "category": "knowledge",
+  "icon": "silverbullet",
+  "tier": "community",
+  "repository": {
+    "url": "https://github.com/charlie-haley/marmot-plugin-silverbullet",
+    "full_name": "charlie-haley/marmot-plugin-silverbullet",
+    "id": 1503282710,
+    "owner_id": 27928201,
+    "stars": 0
+  },
+  "publisher": {
+    "login": "charlie-haley",
+    "url": "https://github.com/charlie-haley"
+  },
+  "oci": "ghcr.io/charlie-haley/marmot-plugin-silverbullet",
+  "identity": {
+    "issuer": "https://token.actions.githubusercontent.com",
+    "signer_workflow": ".github/workflows/release.yml",
+    "source_repository": "charlie-haley/marmot-plugin-silverbullet"
+  },
+  "first_listed": "2026-12-19T14:32:03.436Z",
+  "last_checked": "2026-12-21T14:57:20.375Z",
+  "readme_ref": "v0.1.0",
+  "versions": [
+    {
+      "version": "0.1.0",
+      "digest": "sha256:9a06f2a74f7f8cce35330999b17a72942d1c5574f8fa03b21cdf209522a2433d",
+      "released": "2026-12-19T14:32:03.436Z",
+      "marmot_version": ">=0.16.0",
+      "permissions": {
+        "network": [
+          {
+            "from_config": "url",
+            "default_port": 443
+          }
+        ],
+        "capabilities": [
+          "documentation",
+          "tools"
+        ]
+      },
+      "platforms": [
+        "darwin/amd64",
+        "darwin/arm64",
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "checks": {
+        "manifest": "pass",
+        "signature": "pass",
+        "permissions": "pass"
+      },
+      "problems": [],
+      "warnings": [],
+      "yanked": false
+    }
+  ],
+  "status": {
+    "state": "listed",
+    "problems": [],
+    "warnings": [],
+    "new_publisher": true
+  },
+  "readme_sha256": "c029fa7a3099d77d93669829947a88c4b0ed4e39c77413fa3e2ea0610a61013d"
+}

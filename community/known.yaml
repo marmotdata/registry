@@ -1,0 +1,8 @@
+# Repositories the crawler checks besides those with the marmot-plugin topic, for plugins that
+# cannot carry the topic or whose image is not at ghcr.io/<owner>/<repo>. Edited by hand.
+#
+# repositories:
+#   - repository: <owner>/<repo>
+#     oci: ghcr.io/<owner>/<path>   # optional; defaults to ghcr.io/<owner>/<repo> in lower case
+
+repositories: []

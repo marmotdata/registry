@@ -48,3 +48,8 @@ static/metadata/
 
 # Rendered HTML — source markdown is pulled into build/plugin-docs/
 static/docs/
+
+# Written by build-community.mjs from the records in community/
+static/community.json
+static/community/
+static/status/

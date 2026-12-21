@@ -1,0 +1,68 @@
+name: Plugin index freshness
+
+# Running Marmots refuse an expired plugin index, so update offers and security advisories stop
+# reaching them until a fresh one is published. This checks the published index every day,
+# apart from the workflow that publishes it, and when fewer than MIN_DAYS_LEFT days remain it
+# starts a republish, opens an issue and fails, so a broken publish is seen long before expiry.
+on:
+  schedule:
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: index-freshness
+  cancel-in-progress: true
+
+env:
+  INDEX_REF: ghcr.io/marmotdata/plugins/index:latest
+  MIN_DAYS_LEFT: "7"
+  ISSUE_TITLE: The published plugin index is about to expire
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+
+      - name: Read the published index
+        id: index
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/index"
+          if ! oras pull --output "$dir" "$INDEX_REF"; then
+            echo "expires=" >> "$GITHUB_OUTPUT"
+            echo "left=-1" >> "$GITHUB_OUTPUT"
+            echo "Could not pull ${INDEX_REF}" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          expires=$(jq -r .expires "$dir/index.json")
+          left=$(( ( $(date -d "$expires" +%s) - $(date +%s) ) / 86400 ))
+          echo "expires=${expires}" >> "$GITHUB_OUTPUT"
+          echo "left=${left}" >> "$GITHUB_OUTPUT"
+          echo "Plugin index $(jq -r .version "$dir/index.json") expires ${expires} (${left} days left)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Republish and report
+        if: fromJSON(steps.index.outputs.left) < fromJSON(env.MIN_DAYS_LEFT)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPIRES: ${{ steps.index.outputs.expires }}
+          LEFT: ${{ steps.index.outputs.left }}
+        run: |
+          set -euo pipefail
+          gh workflow run pages.yaml --ref main || echo "Could not start pages.yaml" >> "$GITHUB_STEP_SUMMARY"
+          runs="${GITHUB_SERVER_URL}/${GH_REPO}/actions/workflows/pages.yaml"
+          body="The plugin index at \`${INDEX_REF}\` expires ${EXPIRES:-at an unknown time} (${LEFT} days left; -1 means it could not be read). Running Marmots stop receiving plugin updates and advisories once it expires. A republish was started; check [the publish runs](${runs}) for why the daily publish has not refreshed it."
+          existing=$(gh issue list --state open --search "\"${ISSUE_TITLE}\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$body"
+          fi
+          echo "::error::The plugin index has ${LEFT} days left (minimum ${MIN_DAYS_LEFT})"
+          exit 1
