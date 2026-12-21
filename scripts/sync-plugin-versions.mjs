@@ -1,6 +1,7 @@
 // For each plugin in plugins.yaml, lists tags on GHCR, and for any semver
 // tag not already listed fetches its index digest and appends a new
-// version entry. Format-preserving edit (no YAML round-trip).
+// version entry, starting the versions block for a plugin that has none yet.
+// Format-preserving edit (no YAML round-trip).
 //
 // The release workflow annotates each version with the Marmot releases it
 // supports, its plugin protocol and when it was built; those are copied in
@@ -16,6 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { load } from 'js-yaml';
+import { insertVersion } from './lib/versions.mjs';
 
 const INDEX_ACCEPT = [
 	'application/vnd.oci.image.index.v1+json',
@@ -176,29 +178,4 @@ async function fetchVersion(repoRef, tag) {
 		// A manifest without annotations is fine: the version just supports every Marmot.
 	}
 	return { digest, annotations };
-}
-
-// insertVersion appends a version after the plugin's last version entry,
-// including any fields that entry carries beyond its digest.
-function insertVersion(source, plugin, version, digest, annotations) {
-	const header = `  - namespace: ${plugin.namespace}\n    name: ${plugin.name}\n`;
-	const start = source.indexOf(header);
-	if (start === -1) throw new Error('plugin block not found in yaml');
-	const nextStart = source.indexOf('\n  - namespace:', start + header.length);
-	const blockEnd = nextStart === -1 ? source.length : nextStart + 1;
-	const block = source.slice(start, blockEnd);
-	const versionRe = /^ {6}- version: .*\n(?: {8}.*\n)*/gm;
-	const matches = [...block.matchAll(versionRe)];
-	if (matches.length === 0) throw new Error('no existing version entry to anchor insertion');
-	const last = matches[matches.length - 1];
-	const insertAt = start + last.index + last[0].length;
-
-	let insertion = `      - version: ${version}\n        digest: ${digest}\n`;
-	const marmotVersion = annotations['io.marmotdata.plugin.marmot-version'];
-	if (marmotVersion) insertion += `        marmot_version: "${marmotVersion}"\n`;
-	const protocol = Number(annotations['io.marmotdata.plugin.protocol-version']);
-	if (protocol && protocol !== 1) insertion += `        protocol_version: ${protocol}\n`;
-	const created = annotations['org.opencontainers.image.created'];
-	if (created) insertion += `        released: ${created}\n`;
-	return source.slice(0, insertAt) + insertion + source.slice(insertAt);
 }

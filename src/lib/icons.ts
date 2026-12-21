@@ -37,6 +37,18 @@ const LOCAL: Record<string, IconSpec> = {
 
 	// Amazon Data Firehose has no mark; it shipped as Kinesis Data Firehose and sits in that family.
 	firehose: { provider: 'kinesis' },
+	azuredatafactory: { provider: 'azure-data-factory' },
+
+	// Google and Microsoft products with no mark of their own take the vendor's mark.
+	dataform: { provider: 'google' },
+	dataplex: { provider: 'google' },
+	googleanalytics: { provider: 'google' },
+	googleworkspace: { provider: 'google' },
+	spanner: { provider: 'google' },
+	azuredevops: { provider: 'microsoft' },
+	entraid: { provider: 'microsoft' },
+	eventhubs: { provider: 'microsoft' },
+	servicebus: { provider: 'microsoft' },
 
 	// Secret stores. Vendor marks where the product has none of its own.
 	'aws-secrets-manager': { local: 'aws-secrets-manager', ext: 'svg' },

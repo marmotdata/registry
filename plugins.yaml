@@ -34,6 +34,22 @@ default_registry: ghcr.io/marmotdata/plugins
 
 plugins:
   - namespace: marmotdata
+    name: airbyte
+    display_name: Airbyte
+    description: Discover workspaces, sources, destinations and connections from Airbyte with lineage from the tables each connection reads to the tables it writes
+    icon: airbyte
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/airbyte
+    versions:
+      - version: 0.1.1
+        digest: sha256:d174ebcc3c9c1316407383a30db1d1cd67ba419db68172e6057787c155d43224
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:27Z
+
+  - namespace: marmotdata
     name: airflow
     display_name: Apache Airflow
     description: Ingest metadata from Apache Airflow including DAGs, tasks, and dataset lineage
@@ -69,6 +85,54 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:30:13Z
 
+
+  - namespace: marmotdata
+    name: airtable
+    display_name: Airtable
+    description: Discover Airtable bases, tables, fields and views, with lineage from linked records, lookups and rollups
+    icon: airtable
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/airtable
+    versions:
+      - version: 0.1.1
+        digest: sha256:c774829c8c3c8d2d69e3a8cf7514eb12d1a889f14d081da72a8b3c6b057a8a28
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:58Z
+
+  - namespace: marmotdata
+    name: alation
+    display_name: Alation
+    description: Import tables, columns, stewards, trust flags, documents, glossary terms and lineage from Alation Data Catalog, merged onto the assets of the systems they describe
+    icon: alation
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Glossary, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/alation
+    versions:
+      - version: 0.1.1
+        digest: sha256:1003527431d58bc08da6674d7f43cf8d52d9e6d2a4350a4ec0cf8bba3496be48
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:55Z
+
+  - namespace: marmotdata
+    name: amplitude
+    display_name: Amplitude
+    description: Discover the event taxonomy, user properties, charts and cohorts of an Amplitude project, with lineage from events to the charts and cohorts that use them
+    icon: amplitude
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/amplitude
+    versions:
+      - version: 0.1.1
+        digest: sha256:d51b2fe35ef6a5ed0e773e4a914583131df8509442a10cb5de8a992b0fb21ea2
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:46Z
 
   - namespace: marmotdata
     name: amundsen
@@ -107,6 +171,38 @@ plugins:
         digest: sha256:61b1dcbd6160e26856e567a51bd81a7ee6dd8aa2eafbae0f43b78ba502886658
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:25:43Z
+
+  - namespace: marmotdata
+    name: argo
+    display_name: Argo
+    description: Discover workflow templates and cron workflows from Argo Workflows and applications from Argo CD, with lineage to Git and Kubernetes
+    icon: argo
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/argo
+    versions:
+      - version: 0.1.1
+        digest: sha256:990d163a0fafe3a1c890071873fcf14aa571db292ed61fdfd594f0fc701c710e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:27Z
+
+  - namespace: marmotdata
+    name: asana
+    display_name: Asana
+    description: Discover workspaces, teams, portfolios, projects, sections, goals, custom fields and tasks from Asana
+    icon: asana
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/asana
+    versions:
+      - version: 0.1.1
+        digest: sha256:0011df6f8b70650700b3975d0153d71dce5ce3bc755a90ce2d56aa91c5ccb914
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:58Z
 
   - namespace: marmotdata
     name: asyncapi
@@ -192,6 +288,38 @@ plugins:
         released: 2026-12-21T14:26:52Z
 
   - namespace: marmotdata
+    name: atlan
+    display_name: Atlan
+    description: Import connections, assets, Atlan tags, certificates, glossary terms and lineage from Atlan, merged onto the assets of the systems they describe
+    icon: atlan
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/atlan
+    versions:
+      - version: 0.1.1
+        digest: sha256:e3f54b0055f0d12d515c9d3703ef1f03d83fb52b85331fc0f747d5b26713adb8
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:16Z
+
+  - namespace: marmotdata
+    name: atlas
+    display_name: Apache Atlas and Microsoft Purview
+    description: Import entities, classifications, glossary terms and lineage from Apache Atlas or the Microsoft Purview Data Map, merged onto the assets of the systems they describe
+    icon: atlas
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/atlas
+    versions:
+      - version: 0.1.1
+        digest: sha256:647d9826100ddf72778380cd76ee38c434dbadc60a26aeb0636ab6ab18adf712
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:41Z
+
+  - namespace: marmotdata
     name: atlassian
     display_name: Atlassian
     description: Discover Jira projects and issues, and Confluence spaces and pages, from an Atlassian Cloud site
@@ -256,6 +384,38 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:26:23Z
 
+
+  - namespace: marmotdata
+    name: azuredatafactory
+    display_name: Azure Data Factory
+    description: Discover pipelines, datasets, linked services, data flows and triggers from Azure Data Factory, with lineage from the tables and containers they copy
+    icon: azuredatafactory
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/azuredatafactory
+    versions:
+      - version: 0.1.0
+        digest: sha256:ec7d8d382626addfa0e068e3befbbce780e2634d341ecfdbac5eca62895790ba
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:25:04Z
+
+  - namespace: marmotdata
+    name: azuredevops
+    display_name: Azure DevOps
+    description: Discover projects, Git repositories, pipelines, environments, wikis and pull requests from Azure DevOps, with lineage from repositories to pipelines and environments
+    icon: azuredevops
+    category: source-control
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/azuredevops
+    versions:
+      - version: 0.1.0
+        digest: sha256:35ca795fac235767c54dcafd8b88430f06cfbb3742579576dcf5cd5c291a6480
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:24:55Z
 
   - namespace: marmotdata
     name: bigquery
@@ -351,6 +511,38 @@ plugins:
         released: 2026-12-21T14:29:16Z
 
   - namespace: marmotdata
+    name: bookstack
+    display_name: BookStack
+    description: 'Discover shelves, books, chapters and pages from a BookStack wiki, with each page''s text as documentation'
+    icon: bookstack
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/bookstack
+    versions:
+      - version: 0.1.1
+        digest: sha256:bb989eb47b386bd2821cf5ee139be55b2325a13392588eb59752200becf66dc9
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:22Z
+
+  - namespace: marmotdata
+    name: box
+    display_name: Box
+    description: Discover Box metadata templates, classification labels, folders and documents, with document text as documentation
+    icon: box
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/box
+    versions:
+      - version: 0.1.1
+        digest: sha256:d81328033575d0e834f7b4d188680d676cdb82a9fe6c896058f23a0ec7606b17
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:25Z
+
+  - namespace: marmotdata
     name: cassandra
     display_name: Apache Cassandra
     description: Discover keyspaces, tables and materialized views from Apache Cassandra clusters
@@ -387,6 +579,22 @@ plugins:
         digest: sha256:7290c5bc8f6b43669e122e16300b3a6891958245dbb699f280c04621248c4e3e
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:25:58Z
+
+  - namespace: marmotdata
+    name: census
+    display_name: Census
+    description: Discover sources, datasets, segments, destinations and syncs from Census, with lineage from warehouse tables to the objects syncs write in each destination
+    icon: census
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/census
+    versions:
+      - version: 0.1.1
+        digest: sha256:5c593788f2e32a4a6aacd7497e5c148ddf431f3d02f05cc947e1be8ca385847f
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:45Z
 
   - namespace: marmotdata
     name: clickhouse
@@ -434,6 +642,22 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:27:30Z
 
+
+  - namespace: marmotdata
+    name: clickup
+    display_name: ClickUp
+    description: Discover ClickUp workspaces, spaces, folders and lists with their statuses and custom fields, with lineage from relationship fields
+    icon: clickup
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/clickup
+    versions:
+      - version: 0.1.1
+        digest: sha256:482bcf8c9691f6ee730def745e092398be4ae36dbf42801d6303596f0b34353e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:38Z
 
   - namespace: marmotdata
     name: cloudrun
@@ -522,6 +746,38 @@ plugins:
         released: 2026-12-21T14:29:43Z
 
   - namespace: marmotdata
+    name: coda
+    display_name: Coda
+    description: Discover Coda docs, pages, tables and views with columns as schema and page text as documentation, with lineage from lookup columns
+    icon: coda
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/coda
+    versions:
+      - version: 0.1.1
+        digest: sha256:96b97f903d35f4c2430ef12c43f20960ba03ed6074da18022d606630f874b8e5
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:00Z
+
+  - namespace: marmotdata
+    name: collibra
+    display_name: Collibra
+    description: Import communities, domains, assets, the business glossary and lineage relations from Collibra, merged onto the assets of the systems they describe
+    icon: collibra
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/collibra
+    versions:
+      - version: 0.1.1
+        digest: sha256:fe76a037c4d4c41f3433c0adf3e5337e16a6bd85a5f8e13dd028cd121eb34a79
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:40Z
+
+  - namespace: marmotdata
     name: confluent
     display_name: Confluent Cloud
     description: Discover Kafka topics from Confluent Cloud clusters
@@ -597,6 +853,22 @@ plugins:
         released: 2026-12-21T15:01:53Z
 
   - namespace: marmotdata
+    name: cube
+    display_name: Cube
+    description: Discover cubes and views with their measures, dimensions and pre-aggregations from a Cube semantic layer, with lineage from warehouse tables
+    icon: cube
+    category: transformation
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/cube
+    versions:
+      - version: 0.1.0
+        digest: sha256:aee04ee1c34b42e5c72a36d131003feae59c2011c1a24801084e009c329fb86b
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:25:45Z
+
+  - namespace: marmotdata
     name: dagster
     display_name: Dagster
     description: Discover jobs, ops and software-defined assets from Dagster
@@ -633,6 +905,102 @@ plugins:
         digest: sha256:5aeeb5f6c1ad13f8edb7adb478292efb1a8eef333246a50da7fc6285615b7145
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:30:20Z
+
+  - namespace: marmotdata
+    name: databricks
+    display_name: Databricks
+    description: Discover Unity Catalog tables, jobs, pipelines, SQL warehouses and dashboards from a Databricks workspace, with their lineage
+    icon: databricks
+    category: data-warehouse
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Queries, Run History]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/databricks
+    versions:
+      - version: 0.1.1
+        digest: sha256:9a03441566cc87f13d07c5933594e01c35d5ba0334f09dd549221aec8d21fccd
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:42Z
+
+  - namespace: marmotdata
+    name: datacontract
+    display_name: Data contract
+    description: Import Open Data Contract Standard contracts and Open Data Product Standard data products from files, and add them to the datasets Marmot already catalogs
+    icon: datacontract
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/datacontract
+    versions:
+      - version: 0.1.0
+        digest: sha256:5a4994634ab53693b9928962494230c6e0b10d932ff67a165d27e2640023cc1c
+        marmot_version: ">=0.15.0"
+        released: 2026-12-21T14:28:00Z
+
+  - namespace: marmotdata
+    name: datadog
+    display_name: Datadog
+    description: Discover Software Catalog services, datastores and queues, teams, monitors, SLOs, dashboards and notebooks from Datadog, with service dependencies as lineage
+    icon: datadog
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/datadog
+    versions:
+      - version: 0.1.0
+        digest: sha256:9df7269b164da4451fb91498a61c40d73670f9fe819c752588d0d2e769d0024b
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:25:52Z
+
+  - namespace: marmotdata
+    name: dataform
+    display_name: Google Cloud Dataform
+    description: Discover Dataform repositories, workflow configs, tables and assertions, with lineage between BigQuery tables
+    icon: dataform
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/dataform
+    versions:
+      - version: 0.1.1
+        digest: sha256:36f09fb5219aaf62d7c881ac95c97cbac08ee111c33bfa632949207dbdbaec67
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:08Z
+
+  - namespace: marmotdata
+    name: datahub
+    display_name: DataHub
+    description: Import datasets, containers, dashboards, pipelines, models, glossary and lineage from a DataHub catalog
+    icon: datahub
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/datahub
+    versions:
+      - version: 0.1.1
+        digest: sha256:b7a514e23bc456b0e7043fd1db1ba2b81eae1ddd97a3c37f4472ec4c41afabb8
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:26Z
+
+  - namespace: marmotdata
+    name: dataplex
+    display_name: Google Cloud Dataplex
+    description: Import entries, aspects, business glossaries and lineage from Google Cloud Dataplex Universal Catalog, merged onto the assets of the Google Cloud resources they describe
+    icon: dataplex
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/dataplex
+    versions:
+      - version: 0.1.1
+        digest: sha256:2e48c7da3cb5010f40cf8a1121307ec9a66ea4630fb97ca597092266abb0b7bc
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:51Z
 
   - namespace: marmotdata
     name: dbt
@@ -672,6 +1040,22 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:32:26Z
 
+
+  - namespace: marmotdata
+    name: dbtcloud
+    display_name: dbt Cloud
+    description: 'Discover dbt Cloud projects, environments and jobs, and the models, sources and lineage in each environment''s latest run artifacts'
+    icon: dbt
+    category: transformation
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/dbtcloud
+    versions:
+      - version: 0.1.1
+        digest: sha256:eb21d75e57a361765a8bc083812d54685290cd574d1b62d5d7d43553e63f3196
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:19:02Z
 
   - namespace: marmotdata
     name: deltalake
@@ -738,6 +1122,22 @@ plugins:
 
 
   - namespace: marmotdata
+    name: discourse
+    display_name: Discourse
+    description: 'Discover categories, tags, groups and wiki or pinned topics from a Discourse forum, with each topic''s first post as documentation'
+    icon: discourse
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/discourse
+    versions:
+      - version: 0.1.1
+        digest: sha256:452f48d183e6f96ac5fe5301ab58fad1ef8b188d54588f1a033d010c842148ec
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:23Z
+
+  - namespace: marmotdata
     name: doris
     display_name: Apache Doris
     description: Discover databases, tables, views and materialized views from Apache Doris clusters
@@ -774,6 +1174,38 @@ plugins:
         digest: sha256:3106d49fd2f3e5c3cc9a74c3b5b77299be6e364ddf3d0104c589c888f5ef8266
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:30:23Z
+
+  - namespace: marmotdata
+    name: dremio
+    display_name: Dremio
+    description: Discover sources, spaces, tables and views from Dremio, with lineage from views to the datasets they read and from tables to the systems behind them
+    icon: dremio
+    category: data-warehouse
+    status: experimental
+    features: [Assets, Lineage, Queries]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/dremio
+    versions:
+      - version: 0.1.0
+        digest: sha256:6eb6b4fd4d25aaa557b238967af0d5b521449c3a0850548a07aa12901c56dfac
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:28:40Z
+
+  - namespace: marmotdata
+    name: dropbox
+    display_name: Dropbox
+    description: Discover Dropbox folders, shared and team folders and documents, with Markdown, text and Paper documents as documentation
+    icon: dropbox
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/dropbox
+    versions:
+      - version: 0.1.1
+        digest: sha256:b773f5b3bc7b051b8e4fba675a2d00b1a7c9077609ae846e3fc21298835a25e7
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:28Z
 
   - namespace: marmotdata
     name: duckdb
@@ -947,6 +1379,54 @@ plugins:
 
 
   - namespace: marmotdata
+    name: eventhubs
+    display_name: Azure Event Hubs
+    description: Discover namespaces, event hubs, consumer groups and schema registry schemas from Azure Event Hubs, with lineage from Capture to the Blob containers it writes
+    icon: eventhubs
+    category: streaming
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/eventhubs
+    versions:
+      - version: 0.1.1
+        digest: sha256:615f617956147ddce75ec7e4a862c6b534ab5a36e867aa3c6305be7291ab0cac
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:32Z
+
+  - namespace: marmotdata
+    name: fabric
+    display_name: Microsoft Fabric
+    description: Discover lakehouses, warehouses, notebooks, pipelines, eventhouses and mirrored databases from Microsoft Fabric, with lineage from the storage and databases they read
+    icon: fabric
+    category: data-warehouse
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/fabric
+    versions:
+      - version: 0.1.0
+        digest: sha256:ab9ca019871add2bb80cb428992562ed5a3de50e9354d7adab2acac021fdecce
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:27:10Z
+
+  - namespace: marmotdata
+    name: figma
+    display_name: Figma
+    description: Discover teams, projects, files and the published components, styles and variables of a Figma design system, with links from components to their code
+    icon: figma
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/figma
+    versions:
+      - version: 0.1.1
+        digest: sha256:3f6ae11d7a397382a1bc6c4b9e5ec94152b0afe18961e44edab42d166ca49c3e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:10Z
+
+  - namespace: marmotdata
     name: firebase
     display_name: Google Firebase
     description: Discover Firestore collections and Realtime Database instances from Firebase projects
@@ -1035,6 +1515,22 @@ plugins:
         released: 2026-12-21T14:28:42Z
 
   - namespace: marmotdata
+    name: fivetran
+    display_name: Fivetran
+    description: Discover destinations, connections and the tables they sync from Fivetran, with lineage from source to warehouse
+    icon: fivetran
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/fivetran
+    versions:
+      - version: 0.1.1
+        digest: sha256:69c81995a095c1f08210868cdd62627929ab207f9001c9a754c621818c590d22
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:04Z
+
+  - namespace: marmotdata
     name: flink
     display_name: Apache Flink
     description: Discover jobs and their vertices from an Apache Flink JobManager
@@ -1071,6 +1567,38 @@ plugins:
         digest: sha256:8c4f831ddda6abe309cd35bd19843a45f20b173c54cdcf31ef506ce43195a26d
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:29:19Z
+
+  - namespace: marmotdata
+    name: freshdesk
+    display_name: Freshdesk
+    description: Discover Freshdesk knowledge base articles, groups, ticket fields, products, SLA policies and automation rules, without reading tickets or contacts
+    icon: freshdesk
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/freshdesk
+    versions:
+      - version: 0.1.1
+        digest: sha256:0efb34fc412e3d17f6b0c95ad2e0879162e60d5de8cde9dccab1a5c0a4f53420
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:07Z
+
+  - namespace: marmotdata
+    name: ga4
+    display_name: Google Analytics
+    description: Discover Google Analytics 4 accounts, properties, data streams, custom definitions, key events and audiences, with lineage to the BigQuery export dataset
+    icon: googleanalytics
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/ga4
+    versions:
+      - version: 0.1.1
+        digest: sha256:262732ea9272ebe1c52225b24202c52a601bf8f3f185bc130e037ae7a8ccaa76
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:03Z
 
   - namespace: marmotdata
     name: gcs
@@ -1114,6 +1642,38 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:27:51Z
 
+
+  - namespace: marmotdata
+    name: gitbook
+    display_name: GitBook
+    description: Discover organizations, collections, spaces, pages and sites from GitBook, with page text as documentation and links from Git-synced spaces to their repositories
+    icon: gitbook
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/gitbook
+    versions:
+      - version: 0.1.1
+        digest: sha256:cb8874ab044475eb09443fca528f3e6b7d6b35c89c7a98e6575f4cc4c156d748
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:40Z
+
+  - namespace: marmotdata
+    name: gitea
+    display_name: Gitea
+    description: Discover organisations, repositories, branches, pull requests, issues, Actions workflows and packages from Gitea or Forgejo
+    icon: gitea
+    category: source-control
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/gitea
+    versions:
+      - version: 0.1.1
+        digest: sha256:24e05545e4e89695dbaaff32d6ddecd32bdc7457349b3284b67d506f601134c4
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:08Z
 
   - namespace: marmotdata
     name: github
@@ -1225,6 +1785,22 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:29:30Z
 
+
+  - namespace: marmotdata
+    name: glossaryfile
+    display_name: Glossary file
+    description: Import a business glossary from CSV or SKOS files, such as a glossary exported from another catalog
+    icon: glossaryfile
+    category: catalog
+    status: experimental
+    features: [Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/glossaryfile
+    versions:
+      - version: 0.1.0
+        digest: sha256:a8d4e91f56893fe0ea5c62e52394556ee4da66461b62586bbda65a73a8b064fd
+        marmot_version: ">=0.15.0"
+        released: 2026-12-21T14:26:50Z
 
   - namespace: marmotdata
     name: glue
@@ -1359,6 +1935,22 @@ plugins:
 
 
   - namespace: marmotdata
+    name: googleworkspace
+    display_name: Google Workspace
+    description: Discover groups, organisational units and shared drives from Google Workspace, with nested groups and the groups that can open each shared drive as lineage
+    icon: googleworkspace
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/googleworkspace
+    versions:
+      - version: 0.1.0
+        digest: sha256:54b135f9fa065b4d5867ee2db8254949e14745c9ef2a16ddaffa0a235c2a46d2
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:27:46Z
+
+  - namespace: marmotdata
     name: grafana
     display_name: Grafana
     description: Discover dashboards, panels and data sources from Grafana
@@ -1395,6 +1987,54 @@ plugins:
         digest: sha256:52bb930317a6ac0e58e0603e31193f44683e46c531e8565ea703ec119e9e9ee2
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:30:40Z
+
+  - namespace: marmotdata
+    name: gravitino
+    display_name: Apache Gravitino
+    description: Import metalakes, catalogs, schemas, tables, filesets, topics, models and glossary terms from Apache Gravitino, merged onto the assets of the systems it federates
+    icon: gravitino
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/gravitino
+    versions:
+      - version: 0.1.1
+        digest: sha256:8009b94fe004eddfeefdac20d6d42414e1d0bd520771033bd5d1d0a02a26e4ce
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:07Z
+
+  - namespace: marmotdata
+    name: guru
+    display_name: Guru
+    description: 'Discover collections, folders and knowledge cards from Guru, with card text as documentation and each card''s verification state'
+    icon: guru
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/guru
+    versions:
+      - version: 0.1.1
+        digest: sha256:f2dbc790ec06c13b8a7d9d14c3269e5f940b119b8cd8073810476ec033423b9c
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:53Z
+
+  - namespace: marmotdata
+    name: hightouch
+    display_name: Hightouch
+    description: Discover sources, models, destinations and syncs from Hightouch, with lineage from warehouse tables to the objects syncs write in each destination
+    icon: hightouch
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/hightouch
+    versions:
+      - version: 0.1.1
+        digest: sha256:08a3fabcd5d249ae32625c641db580b499709646c132efc1214c77e742b77512
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:32Z
 
   - namespace: marmotdata
     name: hive
@@ -1480,6 +2120,54 @@ plugins:
 
 
   - namespace: marmotdata
+    name: iglu
+    display_name: Snowplow Iglu
+    description: Discover vendors and self-describing JSON schemas with their versions and fields from an Iglu Server or static repository, with lineage to the warehouse tables and columns Snowplow loads them into
+    icon: snowplow
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/iglu
+    versions:
+      - version: 0.1.1
+        digest: sha256:92d274d115606677201873e5dcd75f64d63a1e4b64dadc0841e30e88a79814d7
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:47Z
+
+  - namespace: marmotdata
+    name: intercom
+    display_name: Intercom
+    description: Discover Intercom help center articles, collections, teams, tags, conversation data attributes and ticket types, without reading conversations
+    icon: intercom
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/intercom
+    versions:
+      - version: 0.1.0
+        digest: sha256:3c12aa71a6983539b38ff67ff137fa9985a5b15c7b36292711d7ab1ebfbace8e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:27:11Z
+
+  - namespace: marmotdata
+    name: jenkins
+    display_name: Jenkins
+    description: Discover folders, jobs, views and nodes from Jenkins, with lineage between jobs and from the repositories they build
+    icon: jenkins
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/jenkins
+    versions:
+      - version: 0.1.1
+        digest: sha256:2158f78695b3a0e2e438ff7b42f0e9e431167fa84628de03e16c40b2f19e9b58
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:35Z
+
+  - namespace: marmotdata
     name: kafka
     display_name: Apache Kafka
     description: Discover Kafka topics from Kafka clusters
@@ -1555,6 +2243,38 @@ plugins:
         digest: sha256:e1e087d9578bab7bb90a3548b4977f6b8c6ecdac98a9aa22c502b328b328b774
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:29:37Z
+
+  - namespace: marmotdata
+    name: kestra
+    display_name: Kestra
+    description: Discover namespaces and flows from Kestra, with lineage between flows and to the tables their tasks write
+    icon: kestra
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/kestra
+    versions:
+      - version: 0.1.1
+        digest: sha256:b3220b4d32cc88d00a534c064cbbc27279ab837160f5fecb6b60a6b3b8d8ffba
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:10Z
+
+  - namespace: marmotdata
+    name: keycloak
+    display_name: Keycloak
+    description: Discover realms, groups, clients and roles from Keycloak, with sub-groups, role assignments and composite roles as lineage
+    icon: keycloak
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/keycloak
+    versions:
+      - version: 0.1.1
+        digest: sha256:7fccaef444e7553c22102c06874102c3627f0b14426d87887d2d6a42b5186612
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:25Z
 
   - namespace: marmotdata
     name: kinesis
@@ -1685,6 +2405,38 @@ plugins:
 
 
   - namespace: marmotdata
+    name: ldap
+    display_name: LDAP
+    description: Discover groups and organisational units from OpenLDAP and Active Directory, with nested groups and containment as lineage
+    icon: ldap
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/ldap
+    versions:
+      - version: 0.1.1
+        digest: sha256:ff7c427e28ad5e870fc602d87a7a9604a2f243f19c2b1d76907848c4ac8a48ff
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:02Z
+
+  - namespace: marmotdata
+    name: lightdash
+    display_name: Lightdash
+    description: Discover projects, spaces, explores, charts and dashboards from Lightdash, with lineage from dbt models and warehouse tables to dashboards
+    icon: lightdash
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/lightdash
+    versions:
+      - version: 0.1.0
+        digest: sha256:b78b60e571bc3b1c2806a2cba7c62a18eb34101fbba6324bb470c1563fd714ca
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:30:18Z
+
+  - namespace: marmotdata
     name: linear
     display_name: Linear
     description: Discover teams, projects, issues and cycles from a Linear workspace
@@ -1708,6 +2460,22 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:29:47Z
 
+
+  - namespace: marmotdata
+    name: looker
+    display_name: Looker
+    description: Discover folders, LookML models, explores, views, Looks and dashboards from Looker, with lineage from warehouse tables to dashboards
+    icon: looker
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/looker
+    versions:
+      - version: 0.1.0
+        digest: sha256:9f43c69e4e2a8d9e1669162222df3bf8a7791f1b991899d252e16cf508fa0b60
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:29:36Z
 
   - namespace: marmotdata
     name: mariadb
@@ -1777,6 +2545,54 @@ plugins:
 
 
   - namespace: marmotdata
+    name: marquez
+    display_name: Marquez
+    description: Import the namespaces, datasets, jobs and lineage a Marquez server recorded from OpenLineage events
+    icon: marquez
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/marquez
+    versions:
+      - version: 0.1.0
+        digest: sha256:6f62dcdc8457b342a085b06fbeef0825b5518453245d7d0e6553247ad492bf27
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:29:15Z
+
+  - namespace: marmotdata
+    name: mattermost
+    display_name: Mattermost
+    description: 'Discover a Mattermost server''s teams and channels, and let tasks post messages and reports to them'
+    icon: mattermost
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/mattermost
+    versions:
+      - version: 0.1.1
+        digest: sha256:72f6746cc57024815e899da33b9e2cf12106d3093d1c59b0a2a3c0ae3fc824b5
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:31Z
+
+  - namespace: marmotdata
+    name: mediawiki
+    display_name: MediaWiki
+    description: Discover namespaces, categories and pages from a MediaWiki wiki, with page text as documentation
+    icon: mediawiki
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/mediawiki
+    versions:
+      - version: 0.1.1
+        digest: sha256:c5ebb1c5685e296b01f6cb590dc48cb3750991f76dbce2ccb03130c91f2826da
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:53Z
+
+  - namespace: marmotdata
     name: metabase
     display_name: Metabase
     description: Discover dashboards, charts and models from Metabase, with lineage from the tables they read
@@ -1811,6 +2627,22 @@ plugins:
         released: 2026-12-21T14:31:17Z
 
   - namespace: marmotdata
+    name: mixpanel
+    display_name: Mixpanel
+    description: 'Discover the event types and profile properties in a Mixpanel project''s Lexicon as schemas, with its saved funnels and cohorts'
+    icon: mixpanel
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/mixpanel
+    versions:
+      - version: 0.1.1
+        digest: sha256:7dc1b72f1c013cc37b1524a7ac48e35c6cd1a088281a5cc62273daee8612e6c0
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:31Z
+
+  - namespace: marmotdata
     name: mlflow
     display_name: MLflow
     description: Discover registered models, experiments and training datasets from MLflow tracking servers
@@ -1843,6 +2675,22 @@ plugins:
         digest: sha256:84fa785879b45cdeda56f3fdb45392681af3262911a93e2b7004d8a620ea9a7e
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:29:57Z
+
+  - namespace: marmotdata
+    name: monday
+    display_name: monday.com
+    description: Discover monday.com workspaces and boards with their columns and groups, with lineage from connected and mirrored boards
+    icon: monday
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/monday
+    versions:
+      - version: 0.1.1
+        digest: sha256:9059f3deda6a94489fa2fde3ff6360a9810bb4d582f5523ebfb7ce2df161d206
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:54Z
 
   - namespace: marmotdata
     name: mongodb
@@ -1996,6 +2844,22 @@ plugins:
 
 
   - namespace: marmotdata
+    name: neo4j
+    display_name: Neo4j
+    description: Discover databases, node labels and relationship types from Neo4j, with their properties, constraints and indexes
+    icon: neo4j
+    category: database
+    status: experimental
+    features: [Assets, Lineage, Queries]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/neo4j
+    versions:
+      - version: 0.1.1
+        digest: sha256:5ca8a9cd405ea9988c4fd58c52601099445fc7f01656649eeaffce90e2812e92
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:33Z
+
+  - namespace: marmotdata
     name: nifi
     display_name: Apache NiFi
     description: Discover process groups, processors and data flow lineage from Apache NiFi
@@ -2053,6 +2917,38 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:30:37Z
 
+
+  - namespace: marmotdata
+    name: okta
+    display_name: Okta
+    description: Discover groups, group rules and applications from Okta, with the groups assigned to each application as lineage
+    icon: okta
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/okta
+    versions:
+      - version: 0.1.1
+        digest: sha256:2548b996f780c3703770eaac991c6703a9dbffa4f6da6429e78b7c887f7331ae
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:18:06Z
+
+  - namespace: marmotdata
+    name: onetrust
+    display_name: OneTrust
+    description: Import processing activities, data inventory assets, vendors, data elements and Data Discovery classifications from OneTrust, with classifications added to the tables they describe
+    icon: onetrust
+    category: catalog
+    status: experimental
+    features: [Assets, Lineage, Glossary]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/onetrust
+    versions:
+      - version: 0.1.1
+        digest: sha256:ee2796d0a3566c427b48595616442aa84e6927bc25c1578ff6956c19c039c82a
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:06Z
 
   - namespace: marmotdata
     name: openapi
@@ -2208,6 +3104,38 @@ plugins:
         released: 2026-12-21T14:34:23Z
 
   - namespace: marmotdata
+    name: outline
+    display_name: Outline
+    description: Discover collections, documents and groups from an Outline knowledge base, with document text as documentation
+    icon: outline
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/outline
+    versions:
+      - version: 0.1.1
+        digest: sha256:63ad07bcdeb2581dc6e32848e9e2c897196a7df2755271fac33ed60f0c2a610d
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:16:21Z
+
+  - namespace: marmotdata
+    name: pagerduty
+    display_name: PagerDuty
+    description: Discover services, business services, teams, escalation policies, schedules and integrations from PagerDuty, with service dependencies as lineage
+    icon: pagerduty
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/pagerduty
+    versions:
+      - version: 0.1.0
+        digest: sha256:1da71d2dbdaf761ce51811a43b1dee5ecf9db379e6c3558c641205f17e38da63
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:31:55Z
+
+  - namespace: marmotdata
     name: pinot
     display_name: Apache Pinot
     description: Discover tables, schemas and stream lineage from Apache Pinot clusters
@@ -2289,6 +3217,38 @@ plugins:
 
 
   - namespace: marmotdata
+    name: posthog
+    display_name: PostHog
+    description: Discover events, properties, insights, dashboards, cohorts, feature flags and warehouse tables from PostHog, with lineage from events to dashboards
+    icon: posthog
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/posthog
+    versions:
+      - version: 0.1.0
+        digest: sha256:106ee4f83b47a73f6dcf7b5bef1cbecb5f288d173b24646790b53ffc6c2f7dd5
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:31:24Z
+
+  - namespace: marmotdata
+    name: powerbi
+    display_name: Power BI
+    description: Discover workspaces, semantic models, reports, dashboards and dataflows from Power BI, with lineage from the tables they read
+    icon: powerbi
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/powerbi
+    versions:
+      - version: 0.1.0
+        digest: sha256:f92e94643576dd7f9bfe453958eb594c773e0d40b63fa02a715e75260bb602d4
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:32:02Z
+
+  - namespace: marmotdata
     name: prefect
     display_name: Prefect
     description: Discover flows, tasks and run history from Prefect Cloud or a self-hosted Prefect server
@@ -2361,6 +3321,22 @@ plugins:
         released: 2026-12-21T14:33:36Z
 
   - namespace: marmotdata
+    name: productboard
+    display_name: Productboard
+    description: Discover Productboard products, components, features, objectives and releases, with feature descriptions as documentation and lineage to releases, objectives and Jira issues
+    icon: productboard
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/productboard
+    versions:
+      - version: 0.1.1
+        digest: sha256:00bfb14771eef19bab25f1ff6318f2e04bdc37003f74ecbb3cd2cdd1315b9d7e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:17Z
+
+  - namespace: marmotdata
     name: pubsub
     display_name: Google Pub/Sub
     description: Discover topics and subscriptions from Google Cloud Pub/Sub
@@ -2405,6 +3381,38 @@ plugins:
         released: 2026-12-21T14:33:06Z
 
   - namespace: marmotdata
+    name: pulsar
+    display_name: Apache Pulsar
+    description: Discover tenants, namespaces, topics with their schemas, and functions and IO connectors from Apache Pulsar, with lineage through functions and connectors
+    icon: pulsar
+    category: streaming
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/pulsar
+    versions:
+      - version: 0.1.0
+        digest: sha256:c068c24510d22078215fd22c7906a9ec4e805cb5d1aa07962e61c546531745b3
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T15:01:31Z
+
+  - namespace: marmotdata
+    name: qdrant
+    display_name: Qdrant
+    description: Discover collections, their vector and payload index settings and aliases from Qdrant
+    icon: qdrant
+    category: database
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/qdrant
+    versions:
+      - version: 0.1.1
+        digest: sha256:c15e4f41b651dd74b1d68a0a6893b4ff77c5c7f6166b6a9b627109e7a0497cbd
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:08Z
+
+  - namespace: marmotdata
     name: questdb
     display_name: QuestDB
     description: Discover tables, views and materialized views from QuestDB instances
@@ -2441,6 +3449,22 @@ plugins:
         digest: sha256:f5e8e199c2a9929f0cbca330f3d929bb1851567cc2f95b4cde262aed3635275d
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:31:02Z
+
+  - namespace: marmotdata
+    name: rabbitmq
+    display_name: RabbitMQ
+    description: Discover virtual hosts, exchanges, queues and streams from RabbitMQ, with lineage from bindings, shovels and federation
+    icon: rabbitmq
+    category: messaging
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/rabbitmq
+    versions:
+      - version: 0.1.0
+        digest: sha256:62fb3587a28f8b3205ca5da32541ae8e63279cceb69a4f2b92a11daeaf751f69
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:31:40Z
 
   - namespace: marmotdata
     name: redash
@@ -2557,6 +3581,54 @@ plugins:
 
 
   - namespace: marmotdata
+    name: redshift
+    display_name: Amazon Redshift
+    description: Discover databases, tables, views, materialised views and Spectrum external tables from Amazon Redshift clusters and Serverless workgroups, with view and Spectrum lineage
+    icon: redshift
+    category: data-warehouse
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Queries]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/redshift
+    versions:
+      - version: 0.1.0
+        digest: sha256:8f1a6a5f0481345e546ae9fd27d7cd49a17701fd14ea717a9818d8c01c22d1fb
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:34:54Z
+
+  - namespace: marmotdata
+    name: risingwave
+    display_name: RisingWave
+    description: Discover tables, materialized views, sources and sinks from RisingWave, with lineage between them and to the Kafka topics and tables they read and write
+    icon: risingwave
+    category: database
+    status: experimental
+    features: [Assets, Lineage, Queries]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/risingwave
+    versions:
+      - version: 0.1.1
+        digest: sha256:f9bbe517cf3fbb613808914208940abca709395f22e295ce385dd9c9dd0559ba
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:17:00Z
+
+  - namespace: marmotdata
+    name: rocketchat
+    display_name: Rocket.Chat
+    description: 'Discover a Rocket.Chat workspace''s teams and channels, and let tasks post messages and reports to them'
+    icon: rocketchat
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/rocketchat
+    versions:
+      - version: 0.1.1
+        digest: sha256:71187bfc4c7473f806a504d30c3b26bbb5df3641ae673863e649b6ae13b199e2
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:19:58Z
+
+  - namespace: marmotdata
     name: s3
     display_name: AWS S3
     description: Discover S3 buckets from AWS accounts
@@ -2646,6 +3718,70 @@ plugins:
         released: 2026-12-21T14:33:40Z
 
   - namespace: marmotdata
+    name: salesforce
+    display_name: Salesforce
+    description: Discover objects and fields, relationships, Knowledge articles, reports and dashboards from a Salesforce org
+    icon: salesforce
+    category: database
+    status: experimental
+    features: [Assets, Lineage, Queries, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/salesforce
+    versions:
+      - version: 0.1.1
+        digest: sha256:4e9fe25e5494575c3ac168e2e2260ee5c1f0ce0095f49f122347294fd6fc0395
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:17:06Z
+
+  - namespace: marmotdata
+    name: sentry
+    display_name: Sentry
+    description: Discover organizations, teams, projects, cron monitors and alerts from Sentry, with code mappings to GitHub and GitLab repositories as lineage
+    icon: sentry
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/sentry
+    versions:
+      - version: 0.1.0
+        digest: sha256:1ffb754232cb1d79275424e0d5c83da5f616f80e7400f76eaea98909cd22d742
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:32:13Z
+
+  - namespace: marmotdata
+    name: servicebus
+    display_name: Azure Service Bus
+    description: Discover namespaces, queues, topics and subscriptions from Azure Service Bus, with lineage from topics to subscriptions and along forwarding and dead-letter forwarding
+    icon: servicebus
+    category: streaming
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/servicebus
+    versions:
+      - version: 0.1.1
+        digest: sha256:27b1dd6b13ea74f07e238520a1664ecb346971dfe8c4db1d12b7934a22bfa933
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:17:15Z
+
+  - namespace: marmotdata
+    name: servicenow
+    display_name: ServiceNow
+    description: Discover business applications, services, databases, servers, clusters and knowledge articles from the ServiceNow CMDB, with CI relationships as lineage
+    icon: servicenow
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/servicenow
+    versions:
+      - version: 0.1.0
+        digest: sha256:0a1906550b888b9adfd9f4bf1800270290042134a94f43a789d1a2e447e0b25c
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:31:04Z
+
+  - namespace: marmotdata
     name: sftp
     display_name: SFTP
     description: Discover directories and files from an SFTP server
@@ -2684,6 +3820,22 @@ plugins:
         released: 2026-12-21T14:33:03Z
 
   - namespace: marmotdata
+    name: sharepoint
+    display_name: Microsoft 365
+    description: Discover SharePoint sites, libraries, files, lists and pages, OneDrive drives and Teams channels, with page content as documentation
+    icon: sharepoint
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/sharepoint
+    versions:
+      - version: 0.1.0
+        digest: sha256:9fe9e7adf73e94e96f60cb5bb967bf21dccc921f6ef8d8589ee1727d470694a0
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:31:48Z
+
+  - namespace: marmotdata
     name: slack
     display_name: Slack
     description: 'Discover a Slack workspace''s channels, and let tasks post messages and reports to them'
@@ -2707,6 +3859,38 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:32:13Z
 
+
+  - namespace: marmotdata
+    name: smartsheet
+    display_name: Smartsheet
+    description: Discover Smartsheet workspaces, folders, sheets with their columns, reports and dashboards, with lineage from report sources and cross-sheet references
+    icon: smartsheet
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/smartsheet
+    versions:
+      - version: 0.1.1
+        digest: sha256:bff1bc9b61d7b2510355d4c330e5fc2bd799c6b0ebf60c7d10745002d1fadcd3
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:15:05Z
+
+  - namespace: marmotdata
+    name: snowflake
+    display_name: Snowflake
+    description: Discover databases, tables, views, pipelines and warehouses from Snowflake, with lineage from its access history
+    icon: snowflake
+    category: data-warehouse
+    status: experimental
+    features: [Assets, Lineage, Column Lineage, Queries]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/snowflake
+    versions:
+      - version: 0.1.0
+        digest: sha256:746b91c14e3ce50b0cab54b8d33c00b5917cc738536b0d1c809bab7a9fa2e731
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:32:55Z
 
   - namespace: marmotdata
     name: sns
@@ -2752,6 +3936,22 @@ plugins:
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:32:20Z
 
+
+  - namespace: marmotdata
+    name: spanner
+    display_name: Google Cloud Spanner
+    description: Discover instances, databases, tables, views, change streams and sequences from Google Cloud Spanner, with lineage from interleaving, foreign keys and change streams
+    icon: spanner
+    category: database
+    status: experimental
+    features: [Assets, Lineage, Queries]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/spanner
+    versions:
+      - version: 0.1.1
+        digest: sha256:3f2e22672e5d5f783b8019ffcb60466af491d24f5ead8a578d5d6aaf0cb844e6
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:17:54Z
 
   - namespace: marmotdata
     name: spline
@@ -2916,6 +4116,38 @@ plugins:
         released: 2026-12-21T14:32:38Z
 
   - namespace: marmotdata
+    name: stepfunctions
+    display_name: AWS Step Functions
+    description: Discover state machines, activities and the EventBridge rules and schedules that start them, with lineage to the AWS resources each workflow uses
+    icon: stepfunctions
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/stepfunctions
+    versions:
+      - version: 0.1.1
+        digest: sha256:454a14e3f12f2f3e3fa0e6711a8df09bb1049e8fe7a2c178d8566c6ef87c55a8
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:19:16Z
+
+  - namespace: marmotdata
+    name: stripe
+    display_name: Stripe
+    description: Discover the Stripe account, products and prices, webhook endpoints, billing meters and object schemas, with lineage to Data Pipeline warehouse tables, without reading customer records
+    icon: stripe
+    category: api
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/stripe
+    versions:
+      - version: 0.1.0
+        digest: sha256:8257fbe05101b19b04a540a390f5fd23e13f56aa52d640aa8ed170aeae716b1e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:33:22Z
+
+  - namespace: marmotdata
     name: superset
     display_name: Apache Superset
     description: Discover dashboards, charts, datasets and database connections from Apache Superset
@@ -2952,6 +4184,38 @@ plugins:
         digest: sha256:d18e4eea22d7f7d48b111148f06442886a2f94c5f9a52010164ccc2fba9c8cf2
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:31:01Z
+
+  - namespace: marmotdata
+    name: tableau
+    display_name: Tableau
+    description: Discover workbooks, sheets, dashboards and data sources from Tableau Server and Tableau Cloud, with lineage from the tables they read
+    icon: tableau
+    category: dashboard
+    status: experimental
+    features: [Assets, Lineage, Column Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/tableau
+    versions:
+      - version: 0.1.0
+        digest: sha256:a6f06c5f3e2d3e437b23eca88110d1583948d08aee48da46a635b62b3d57cfbf
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:31:51Z
+
+  - namespace: marmotdata
+    name: temporal
+    display_name: Temporal
+    description: Discover namespaces, schedules, workflow types, task queues and Nexus endpoints from Temporal, with the lineage between them
+    icon: temporal
+    category: orchestration
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/temporal
+    versions:
+      - version: 0.1.0
+        digest: sha256:c007fbf07fa6670a58619b393883ab0dfccd44667c4995c96dfcaa74a3f7580e
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:34:32Z
 
   - namespace: marmotdata
     name: timescale
@@ -2994,6 +4258,22 @@ plugins:
         digest: sha256:0c5f4f55d2ee26d790da8665df3caf90633a49db440977faef99f7ab954c373b
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:33:58Z
+
+  - namespace: marmotdata
+    name: trello
+    display_name: Trello
+    description: Discover Trello workspaces and boards with their lists, labels and custom fields
+    icon: trello
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/trello
+    versions:
+      - version: 0.1.1
+        digest: sha256:106ef1601080be4230b79553c4d918b446149658b63166b0aeb5e111a813e01d
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:17:27Z
 
   - namespace: marmotdata
     name: trino
@@ -3074,6 +4354,22 @@ plugins:
         released: 2026-12-21T14:34:05Z
 
   - namespace: marmotdata
+    name: vanta
+    display_name: Vanta
+    description: Discover Vanta frameworks, controls, tests, policies, vendors and integrations as governance context, without reading people, devices or evidence files
+    icon: vanta
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/vanta
+    versions:
+      - version: 0.1.0
+        digest: sha256:d9d2024ab530d047823cd83258033b170d60e96e6fb18f4e0761c5787eacdae2
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:13:52Z
+
+  - namespace: marmotdata
     name: vertexai
     display_name: Google Vertex AI
     description: Discover models, endpoints, datasets, feature groups and pipeline jobs from Google Vertex AI
@@ -3116,3 +4412,66 @@ plugins:
         digest: sha256:f5c8680ac6fad64539c05756a761bd791c4effb7f28c90c42976b0599c7f02aa
         marmot_version: ">=0.13.0"
         released: 2026-12-21T14:14:34Z
+  - namespace: marmotdata
+    name: weaviate
+    display_name: Weaviate
+    description: Discover collections, their properties, vector settings, tenants and aliases from Weaviate, with cross-references as lineage
+    icon: weaviate
+    category: database
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/weaviate
+    versions:
+      - version: 0.1.0
+        digest: sha256:93af3df411cef034b394b1d64d81c7ed401dfa99467dbfffa9cf5531c713a4a6
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:06Z
+
+  - namespace: marmotdata
+    name: wikijs
+    display_name: Wiki.js
+    description: Discover the folders and pages of a Wiki.js wiki, with page text as documentation and links between pages
+    icon: wikijs
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/wikijs
+    versions:
+      - version: 0.1.0
+        digest: sha256:1842f3dd6935ed363daa97304f8c41f04a9242c8d011e785fe635dfc0a25e2b3
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:40Z
+
+  - namespace: marmotdata
+    name: zendesk
+    display_name: Zendesk
+    description: Discover Zendesk help center articles, brands, groups, ticket fields and forms, and the macros, triggers, SLA policies and views that run support, without reading tickets
+    icon: zendesk
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage, Documentation]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/zendesk
+    versions:
+      - version: 0.1.0
+        digest: sha256:3537004ed71a54ca7f9d3ad25985ee537275428d134e0396424425a7643f5dba
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:07Z
+
+  - namespace: marmotdata
+    name: zulip
+    display_name: Zulip
+    description: 'Discover a Zulip organization''s channels, and let tasks post messages and reports to them'
+    icon: zulip
+    category: communication
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/zulip
+    versions:
+      - version: 0.1.0
+        digest: sha256:ddf07542ad55419bcdb33eb1287e173bbb8e85fbf7929e9c17ad29d5834fcb4f
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:40Z

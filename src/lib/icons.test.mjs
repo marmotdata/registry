@@ -9,6 +9,7 @@ const cases = [
 	['a key the design system has a mark for', 'postgresql', { provider: 'postgresql' }],
 	['real artwork kept in the registry', 'dagster', { local: 'dagster', ext: 'png' }],
 	['an alias to another provider key', 'firehose', { provider: 'kinesis' }],
+	['a product with only its vendor mark', 'spanner', { provider: 'google' }],
 	['a community icon nobody has a mark for', 'kelp-warehouse', { icon: PROVIDER_ICON_FALLBACK }],
 	['no icon at all', '', { icon: PROVIDER_ICON_FALLBACK }]
 ];
