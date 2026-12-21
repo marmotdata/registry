@@ -1425,6 +1425,10 @@ plugins:
         digest: sha256:002845745035e3bc2bdee71b7f0bd8ace192a96c2e6db076037abe4c49cc7958
         marmot_version: ">=0.13.0"
         released: 2026-12-16T23:07:42Z
+      - version: 0.5.2
+        digest: sha256:0a69478fb7c625f73b30700830fad1de23759c8b229d6d69addc4287eec91579
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:33:37Z
 
   - namespace: marmotdata
     name: iceberg
@@ -1465,6 +1469,10 @@ plugins:
         digest: sha256:392417c6a28e49803152e581b9fe75746288dd73392d71639ba2d214750cbbd5
         marmot_version: ">=0.13.0"
         released: 2026-12-16T23:09:06Z
+      - version: 0.5.3
+        digest: sha256:d2f533cf7fd4d59b8d0e3c2c7349a22ffe05f02574983ce5b4b8e22e5247e53d
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:33:58Z
 
 
   - namespace: marmotdata
@@ -1621,6 +1629,10 @@ plugins:
         digest: sha256:a76a5e589f11ac4aea0fea3f66aa9f43eb67bf0ce7440f58f8eadd96418edde7
         marmot_version: ">=0.13.0"
         released: 2026-12-16T23:08:55Z
+      - version: 0.5.2
+        digest: sha256:90f5c4e352d0c41c73bd69fda0999c1242071b54058feba2270e8ec282fe97c6
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:34:35Z
 
 
   - namespace: marmotdata
@@ -1896,6 +1908,10 @@ plugins:
         digest: sha256:4fa0579a84a94ab3b0b7cea2b4104203467b755151945e86d0898613775839f6
         marmot_version: ">=0.13.0"
         released: 2026-12-16T22:56:10Z
+      - version: 0.5.2
+        digest: sha256:cd6be04cc247ae6290d5cd9c2cd6405bc2c8e3d04209dc9b3a58d85bbe120781
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:35:35Z
 
   - namespace: marmotdata
     name: mysql
@@ -2182,6 +2198,10 @@ plugins:
         digest: sha256:daedb559d8926b09d74b77c643c6999879f3095d3009079944172fdc82b5fa10
         marmot_version: ">=0.13.0"
         released: 2026-12-16T22:43:06Z
+      - version: 0.6.2
+        digest: sha256:828c04b827d6eb6cd56367dba965dc26b257b636c0757b336349abaec6aeeafc
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:34:23Z
 
   - namespace: marmotdata
     name: pinot
@@ -2258,6 +2278,10 @@ plugins:
         digest: sha256:33427f79e4568f83b737d76f0b53368361e0c161b3105cc301f7dc88a4ed27b5
         marmot_version: ">=0.13.0"
         released: 2026-12-16T22:43:55Z
+      - version: 0.6.2
+        digest: sha256:b36ed5503e2828470c6a8c918af8197af4f9f93cc0ebc39160e3f1bdf8413e92
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:34:45Z
 
 
   - namespace: marmotdata
@@ -3002,6 +3026,10 @@ plugins:
         digest: sha256:7350f2dd50afa7414999d022320e233eb5f487a9a349efc4ea1300db64e18089
         marmot_version: ">=0.13.0"
         released: 2026-12-16T21:25:41Z
+      - version: 0.5.2
+        digest: sha256:a70ad5342e2823ba86917443f504ae8d677a2b143da443f4add701db93acf2e8
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:37:27Z
 
   - namespace: marmotdata
     name: unitycatalog
@@ -3036,6 +3064,10 @@ plugins:
         digest: sha256:d71bf5a72459544d37cceaa14c2c4fdf1fe4b3b1f3882c650a5d9f20d95b7894
         marmot_version: ">=0.13.0"
         released: 2026-12-16T21:25:15Z
+      - version: 0.4.3
+        digest: sha256:219857b9b0d97890c45090e6223dcf67f770254ae3d9dac28acbb686e553788d
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:34:05Z
 
   - namespace: marmotdata
     name: vertexai
