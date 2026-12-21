@@ -2800,3 +2800,7 @@ plugins:
         digest: sha256:e0bfc929b1ff653fd9b6e2f39f8a052764992c050a7feaff6284e0c3a648efbd
         marmot_version: ">=0.13.0"
         released: 2026-12-16T21:24:46Z
+      - version: 0.4.4
+        digest: sha256:f5c8680ac6fad64539c05756a761bd791c4effb7f28c90c42976b0599c7f02aa
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:14:34Z
