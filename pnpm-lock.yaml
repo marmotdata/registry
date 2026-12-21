@@ -15,8 +15,8 @@ importers:
         specifier: ^0.1.8
         version: 0.1.8
       '@marmotdata/icons':
-        specifier: ^0.1.16
-        version: 0.1.16
+        specifier: ^0.1.17
+        version: 0.1.17
       '@marmotdata/tokens':
         specifier: ^0.1.8
         version: 0.1.8
@@ -319,8 +319,8 @@ packages:
   '@marmotdata/elements@0.1.8':
     resolution: {integrity: sha512-Omb3buX+2yMY72z77aUvEk3pQmhI4yy+Gu466VMfPExBNWmr61dEeH7W26w/DLLDk6ggW320mGXEX4yQHn3kUg==}
 
-  '@marmotdata/icons@0.1.16':
-    resolution: {integrity: sha512-yMS35L1PWo1HGopUAseUD3PMErmDFVf4jN/C2iV5610zPidou1vBkwABef0fy/SDasNIMMrS9ApKbP8yb5/hLQ==}
+  '@marmotdata/icons@0.1.17':
+    resolution: {integrity: sha512-t1WiQFnN1ns7xL5QUIClYsxVANx0AtjpiHHl8+HX5D8QG30HDxDfvgeHe5djVEoVAJmgorveN1Z6Lw6iuVEmVA==}
 
   '@marmotdata/icons@0.1.8':
     resolution: {integrity: sha512-zSPSWwfNPpCztuz9VE5iKxW1pmVJ7ehngMmJelkNgHptN2PMaB4/fz+BqGt0ZxF14u06oUDNlShH9mPYvvd8ew==}
@@ -1128,7 +1128,7 @@ snapshots:
       lit: 3.3.3
       tslib: 2.9.1
 
-  '@marmotdata/icons@0.1.16':
+  '@marmotdata/icons@0.1.17':
     dependencies:
       lit: 3.3.3
       tslib: 2.9.1
