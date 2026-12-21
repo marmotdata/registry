@@ -35,7 +35,7 @@
 	"dependencies": {
 		"@marmotdata/css": "^0.1.8",
 		"@marmotdata/elements": "^0.1.8",
-		"@marmotdata/icons": "^0.1.17",
+		"@marmotdata/icons": "^0.1.18",
 		"@marmotdata/tokens": "^0.1.8"
 	}
 }
