@@ -18,16 +18,37 @@ on:
 # Each job asks for only what it uses.
 permissions: {}
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
+# No workflow-level concurrency: it would queue every dispatch behind the running publish, so the
+# debounce below could never cancel them. Each publishing job has its own group instead; a newer
+# pending job replaces an older one there, which is fine as the newer one publishes more.
 
 env:
   INDEX_REPOSITORY: ghcr.io/marmotdata/plugins/index
   PLUGIN_INDEX_KEY_ID: marmot-plugins-2026
 
 jobs:
+  # A batch release in marmotdata/marmot sends one plugin-released dispatch per plugin. Each
+  # dispatch cancels the previous one's wait, so the index is published once, DEBOUNCE_SECONDS
+  # after the last release of a batch. Other triggers skip the wait.
+  debounce:
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    concurrency:
+      group: pages-debounce
+      cancel-in-progress: true
+    env:
+      DEBOUNCE_SECONDS: "300"
+    steps:
+      - run: sleep "$DEBOUNCE_SECONDS"
+
   index:
+    needs: debounce
+    if: ${{ !cancelled() && (needs.debounce.result == 'success' || needs.debounce.result == 'skipped') }}
+    concurrency:
+      group: pages-index
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       # Pushes the synced plugins.yaml, and the index to GHCR.
@@ -119,6 +140,9 @@ jobs:
 
   build:
     needs: index
+    concurrency:
+      group: pages-build
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -165,6 +189,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       pages: write
