@@ -817,6 +817,10 @@ plugins:
         digest: sha256:594887d9dcef256766bc919e23d3daf8548b921d361761bef1ab5de1bfa1065b
         marmot_version: ">=0.13.0"
         released: 2026-12-16T21:19:39Z
+      - version: 0.4.4
+        digest: sha256:b1d4ccc9f9b1919061b6d27fb9ae484fa4c11912527f34bd1b4967b04f918890
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T14:23:20Z
 
 
   - namespace: marmotdata
