@@ -591,6 +591,10 @@ plugins:
         digest: sha256:68d2a725edf356f3b74f0aa4d27ab33866d199f05c9dabc0039a9f749961a798
         marmot_version: ">=0.13.0"
         released: 2026-12-16T23:41:43Z
+      - version: 0.4.4
+        digest: sha256:f6cc3f0b1c77fc45bf6e2177ac9f8912f9a1996b07033ce68f0b32bed0379429
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T15:01:53Z
 
   - namespace: marmotdata
     name: dagster
