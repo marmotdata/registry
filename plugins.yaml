@@ -1379,6 +1379,22 @@ plugins:
 
 
   - namespace: marmotdata
+    name: entraid
+    display_name: Microsoft Entra ID
+    description: Discover groups and enterprise applications from Microsoft Entra ID, with nested groups and application assignments as lineage
+    icon: entraid
+    category: knowledge
+    status: experimental
+    features: [Assets, Lineage]
+    official: true
+    source: https://github.com/marmotdata/marmot/tree/main/plugins/entraid
+    versions:
+      - version: 0.1.2
+        digest: sha256:4642ab05fd9f648529ad77ec08998279dfb0b9062e15ceb1d780c15e2301361d
+        marmot_version: ">=0.13.0"
+        released: 2026-12-21T15:58:45Z
+
+  - namespace: marmotdata
     name: eventhubs
     display_name: Azure Event Hubs
     description: Discover namespaces, event hubs, consumer groups and schema registry schemas from Azure Event Hubs, with lineage from Capture to the Blob containers it writes
