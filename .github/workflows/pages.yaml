@@ -138,8 +138,10 @@ jobs:
             static/index.json.sig
           if-no-files-found: error
 
+  # A skipped debounce would skip these too without an explicit if.
   build:
     needs: index
+    if: ${{ !cancelled() && needs.index.result == 'success' }}
     concurrency:
       group: pages-build
       cancel-in-progress: false
@@ -189,6 +191,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
